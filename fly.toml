@@ -1,0 +1,26 @@
+app = "tradelink-ywaawq"
+console_command = "/code/manage.py shell"
+primary_region = "iad"
+
+[deploy]
+# release_command = "python manage.py migrate --noinput"
+
+[env]
+PORT = "8000"
+
+[http_service]
+auto_start_machines = true
+auto_stop_machines = true
+force_https = true
+internal_port = 8_000
+min_machines_running = 1
+processes = [ "app" ]
+
+[processes]
+app = "gunicorn --bind :8000 --workers 2 --worker-class uvicorn.workers.UvicornWorker technicians.asgi"
+celery = "celery -A technicians worker --loglevel=INFO"
+
+[[vm]]
+cpu_kind = "shared"
+cpus = 1
+memory = "1gb"
