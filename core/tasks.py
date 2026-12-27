@@ -16,17 +16,30 @@ from django.utils import timezone
 logger = logging.getLogger(__name__)
 
 
-@shared_task(bind=True, max_retries=2, acks_late=True, ignore_result=True, retry_backoff=True)
+@shared_task(bind=True, max_retries=3, acks_late=True, ignore_result=True, retry_backoff=True)
 def send_welcome_email_task(self, user_id: str) -> None:
     """Send Day 0 role-specific welcome onboarding email to a newly registered user."""
-    from core.service.email_engagement import send_welcome_email
+    from core.service.email_engagement import can_send_engagement_email, send_welcome_email
 
     User = get_user_model()
     user = User.objects.filter(pk=user_id, is_active=True).first()
     if not user or not user.email:
         return
+    if not can_send_engagement_email(
+        user,
+        campaign_key='welcome_day0',
+        category='onboarding_emails',
+        unique_once=True,
+        respect_global_cap=False,
+    ):
+        logger.info('send_welcome_email_task skipped for %s (already sent or opted out)', user.email)
+        return
     try:
-        send_welcome_email(user)
+        sent = send_welcome_email(user)
+        if sent:
+            logger.info('send_welcome_email_task sent to %s', user.email)
+        else:
+            raise RuntimeError(f'send_welcome_email returned False for {user.email}')
     except Exception as exc:
         logger.warning('send_welcome_email_task failed for %s: %s', user_id, exc)
         raise self.retry(exc=exc)
