@@ -52,6 +52,12 @@ from jobs.models import (
 from .models import (
     WorkHistory, Certification, SkillEndorsement,
     SavedWorker, HiringInterest,
+    SubscriptionPlan, EmployerSubscription,
+)
+from .subscriptions import (
+    check_employer_quota,
+    get_effective_subscription,
+    increment_employer_usage,
 )
 from .forms import (
     WorkHistoryForm, CertificationForm, WorkerEmploymentPrefForm,
@@ -448,6 +454,15 @@ class TalentSearchView(EmployerRequiredMixin, View):
 
             # ── AI / semantic keyword ranking ─────────────────────────────
             if keyword:
+                allowed, sub = check_employer_quota(self.employer_profile, 'search')
+                if not allowed:
+                    messages.warning(
+                        request,
+                        'You have reached your monthly talent search limit. Upgrade your plan to keep searching with AI.',
+                    )
+                    return redirect('hiring:pricing')
+                increment_employer_usage(self.employer_profile, 'search')
+
                 from hiring.service.search_service import (
                     semantic_worker_search,
                     reorder_workers_by_scores,
@@ -713,6 +728,14 @@ class SendHiringInterestView(EmployerRequiredMixin, View):
         })
 
     def post(self, request, pk):
+        allowed, sub = check_employer_quota(self.employer_profile, 'outreach')
+        if not allowed:
+            messages.warning(
+                request,
+                'You have reached your monthly direct outreach limit. Upgrade your plan to message more workers.',
+            )
+            return redirect('hiring:pricing')
+
         worker = self._get_worker(pk)
         form   = HiringInterestForm(request.POST, employer=self.employer_profile)
         if form.is_valid():
@@ -720,6 +743,7 @@ class SendHiringInterestView(EmployerRequiredMixin, View):
             interest.employer = self.employer_profile
             interest.worker   = worker
             interest.save()
+            increment_employer_usage(self.employer_profile, 'outreach')
 
             # Notify the worker
             Notification.objects.create(
@@ -832,3 +856,68 @@ class HiringPipelineView(EmployerRequiredMixin, View):
             'pipeline':   pipeline,
             'page_title': 'Hiring Pipeline',
         })
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+#  EMPLOYER — SUBSCRIPTION PRICING & CHECKOUT
+# ──────────────────────────────────────────────────────────────────────────────
+
+class SubscriptionPricingView(View):
+    """GET /hire/pricing/ — Display employer subscription tiers and current usage."""
+    template_name = 'hiring/pricing.html'
+
+    def get(self, request):
+        plans = list(SubscriptionPlan.objects.filter(is_active=True).order_by('price_monthly_ngn'))
+        current_sub = None
+        if request.user.is_authenticated and hasattr(request.user, 'employer_profile'):
+            current_sub = get_effective_subscription(request.user.employer_profile)
+        return render(request, self.template_name, {
+            'plans': plans,
+            'current_sub': current_sub,
+        })
+
+
+class SubscribePlanView(EmployerRequiredMixin, View):
+    """POST /hire/subscribe/<int:plan_id>/ — Launch Flutterwave checkout for a plan."""
+
+    def post(self, request, plan_id):
+        from decimal import Decimal
+        from billing.models import PaymentTransaction
+        from billing.services import (
+            PREFIX_SUBSCRIPTION,
+            create_and_initialize_billing_payment,
+        )
+
+        plan = get_object_or_404(SubscriptionPlan, pk=plan_id, is_active=True)
+        employer = self.employer_profile
+
+        if plan.price_monthly_ngn <= Decimal('0.00'):
+            EmployerSubscription.objects.update_or_create(
+                employer=employer,
+                defaults={
+                    'plan': plan,
+                    'is_active': True,
+                    'expires_at': None,
+                    'usage_reset_at': timezone.now(),
+                },
+            )
+            messages.success(request, f'Switched to {plan.name}.')
+            return redirect('hiring:pricing')
+
+        payment, init = create_and_initialize_billing_payment(
+            user=request.user,
+            purpose=PaymentTransaction.Purpose.SUBSCRIPTION,
+            prefix=PREFIX_SUBSCRIPTION,
+            amount_ngn=plan.price_monthly_ngn,
+            title='TradeLink Employer Plan',
+            description=f'{plan.name} — 30-day employer hiring subscription',
+            metadata={
+                'plan_id': plan.pk,
+                'employer_id': str(employer.pk),
+            },
+        )
+        if not init.get('authorization_url'):
+            messages.error(request, 'Could not start Flutterwave checkout. Please try again.')
+            return redirect('hiring:pricing')
+
+        return redirect(init['authorization_url'])

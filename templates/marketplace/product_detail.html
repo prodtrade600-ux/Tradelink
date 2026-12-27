@@ -1,5 +1,9 @@
 {% extends "base.html" %}
 {% block title %}{{ product.title }} — Marketplace | TradeLink NG{% endblock %}
+{% block meta_description %}{{ product.title }} (₦{{ product.price|floatformat:0 }}) for sale in {{ product.get_state_display }}, Nigeria. {{ product.description|striptags|truncatechars:135 }}{% endblock %}
+{% block og_title %}{{ product.title }} — ₦{{ product.price|floatformat:0 }} | TradeLink NG Marketplace{% endblock %}
+{% block og_description %}{{ product.description|striptags|truncatechars:180 }}{% endblock %}
+{% block og_image %}{% with img=product.images.first %}{% if img %}{{ request.scheme }}://{{ request.get_host }}{{ img.image.url }}{% else %}{{ block.super }}{% endif %}{% endwith %}{% endblock %}
 {% block nav_marketplace %}active{% endblock %}
 
 {% block extra_head %}
@@ -284,7 +288,7 @@
     width: 46px; height: 46px; border-radius: 12px;
     background: linear-gradient(135deg, var(--amber), var(--orange));
     display: flex; align-items: center; justify-content: center;
-    font-size: 1.1rem; font-weight: 800; color: #0C0A08;
+    font-size: 1.1rem; font-weight: 800; color: #090B10;
     flex-shrink: 0;
   }
   .seller-info { flex: 1; min-width: 0; }
@@ -386,7 +390,7 @@
   .offers-count {
     display: inline-flex; align-items: center; justify-content: center;
     width: 22px; height: 22px; border-radius: 50%;
-    background: var(--amber); color: #0C0A08;
+    background: var(--amber); color: #090B10;
     font-size: 0.75rem; font-weight: 800;
   }
   .offer-table { width: 100%; border-collapse: collapse; }

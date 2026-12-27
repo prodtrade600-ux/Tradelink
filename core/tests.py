@@ -182,3 +182,398 @@ class GlobalRateLimitMiddlewareTests(TestCase):
         with patch('core.ratelimit.count_requests', side_effect=Exception('Cache offline')):
             resp = middleware(req)
             self.assertEqual(resp.status_code, 200)
+
+
+class SEOSlugImageAndSpeedTests(TestCase):
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        self.employer_user = User.objects.create_user(
+            username='seo_employer',
+            email='seo_employer@example.com',
+            password='StrongPassword123!',
+            account_type='employer',
+        )
+        self.worker_user = User.objects.create_user(
+            username='seo_worker',
+            email='seo_worker@example.com',
+            password='StrongPassword123!',
+            first_name='Adewale',
+            last_name='Okafor',
+            account_type='worker',
+        )
+        self.digital_user = User.objects.create_user(
+            username='seo_digital',
+            email='seo_digital@example.com',
+            password='StrongPassword123!',
+            first_name='Zainab',
+            last_name='Bello',
+            account_type='digital_worker',
+        )
+
+        from jobs.models import EmployerProfile, Job, TradeCategory, WorkerProfile
+        from digital_skills.models import DigitalGig, DigitalSkillCategory, DigitalWorkerProfile
+        from marketplace.models import MarketplaceCategory, Product
+
+        self.trade = TradeCategory.objects.create(
+            name='Solar Electrician',
+            slug='solar-electrician',
+            is_active=True,
+        )
+        self.employer, _ = EmployerProfile.objects.get_or_create(
+            user=self.employer_user,
+            defaults={'company_name': 'SunTech Lagos', 'state': 'lagos'},
+        )
+        self.employer.company_name = 'SunTech Lagos'
+        self.employer.state = 'lagos'
+        self.employer.save()
+
+        self.worker, _ = WorkerProfile.objects.get_or_create(
+            user=self.worker_user,
+            defaults={'trade_category': self.trade, 'state': 'lagos'},
+        )
+        self.worker.trade_category = self.trade
+        self.worker.state = 'lagos'
+        self.worker.save()
+
+        self.job = Job.objects.create(
+            employer=self.employer,
+            title='Install 5kVA Solar Inverter',
+            description='Complete residential solar inverter and battery installation in Lekki Phase 1.',
+            trade_category=self.trade,
+            job_type=Job.JobType.CONTRACT,
+            pay_type=Job.PayType.FIXED,
+            pay_min=150000,
+            state='lagos',
+            lga='Lekki',
+            status=Job.Status.ACTIVE,
+        )
+
+        self.digital_cat = DigitalSkillCategory.objects.create(
+            name='Backend Development',
+            slug='backend-development',
+            is_active=True,
+        )
+        self.digital_profile, _ = DigitalWorkerProfile.objects.get_or_create(
+            user=self.digital_user,
+            defaults={'primary_category': self.digital_cat, 'state': 'lagos', 'headline': 'Python Django Engineer'},
+        )
+        self.digital_profile.primary_category = self.digital_cat
+        self.digital_profile.state = 'lagos'
+        self.digital_profile.headline = 'Python Django Engineer'
+        self.digital_profile.save()
+
+        self.gig = DigitalGig.objects.create(
+            employer=self.employer,
+            category=self.digital_cat,
+            title='Build Django REST API',
+            description='Design and deploy a scalable Django REST API with PostgreSQL and Redis.',
+            work_type=DigitalGig.WorkType.REMOTE,
+            budget_type=DigitalGig.BudgetType.FIXED,
+            budget_min=200000,
+            status=DigitalGig.Status.ACTIVE,
+        )
+
+        self.mkt_cat = MarketplaceCategory.objects.create(
+            name='Multimeters',
+            slug='multimeters',
+            is_active=True,
+        )
+        self.product = Product.objects.create(
+            seller=self.worker,
+            category=self.mkt_cat,
+            title='Fluke 87V Industrial Multimeter',
+            description='True-RMS industrial multimeter calibrated and ready for electrical diagnostics.',
+            condition=Product.Condition.USED_GOOD,
+            price=185000,
+            state='lagos',
+            status=Product.Status.ACTIVE,
+        )
+
+    def tearDown(self):
+        cache.clear()
+        super().tearDown()
+
+    def test_slugs_and_optional_job_images(self):
+        self.assertFalse(bool(self.job.image))
+        self.assertFalse(bool(self.gig.image))
+
+        self.assertTrue(self.job.slug.startswith('install-5kva-solar-inverter-'))
+        self.assertTrue(self.worker.slug)
+        self.assertTrue(self.employer.slug)
+        self.assertTrue(self.gig.slug.startswith('build-django-rest-api-'))
+        self.assertTrue(self.digital_profile.slug)
+        self.assertTrue(self.product.slug.startswith('fluke-87v-industrial-multimeter-'))
+
+        self.assertEqual(self.job.get_absolute_url(), f'/jobs/{self.job.slug}/')
+        self.assertEqual(self.gig.get_absolute_url(), f'/digital/gigs/{self.gig.slug}/')
+        self.assertEqual(self.product.get_absolute_url(), f'/marketplace/products/{self.product.slug}/')
+
+    def test_slug_and_uuid_detail_routes_and_json_ld(self):
+        from django.urls import reverse
+
+        # Job: both slug and UUID work and carry JobPosting JSON-LD + slug canonical
+        for url in (
+            self.job.get_absolute_url(),
+            reverse('marketplace:job_detail', kwargs={'pk': self.job.pk}),
+        ):
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 200)
+            html = resp.content.decode('utf-8')
+            self.assertIn('"@type": "JobPosting"', html)
+            self.assertIn(f'/jobs/{self.job.slug}/', html)
+
+        # Digital gig
+        for url in (
+            self.gig.get_absolute_url(),
+            reverse('digital:gig_detail', kwargs={'pk': self.gig.pk}),
+        ):
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 200)
+            self.assertIn(b'"@type": "JobPosting"', resp.content)
+
+        # Marketplace product
+        for url in (
+            self.product.get_absolute_url(),
+            reverse('mktplace:product_detail', kwargs={'pk': self.product.pk}),
+        ):
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 200)
+            self.assertIn(b'"@type": "Product"', resp.content)
+
+    def test_robots_txt_and_sitemaps(self):
+        robots = self.client.get('/robots.txt')
+        self.assertEqual(robots.status_code, 200)
+        body = robots.content.decode('utf-8')
+        self.assertIn('Disallow: /admin/', body)
+        self.assertIn('Sitemap:', body)
+        self.assertIn('/sitemap.xml', body)
+
+        index_resp = self.client.get('/sitemap.xml')
+        self.assertEqual(index_resp.status_code, 200)
+        index_xml = index_resp.content.decode('utf-8')
+        self.assertIn('sitemap-static.xml', index_xml)
+        self.assertIn('sitemap-jobs.xml', index_xml)
+        self.assertIn('sitemap-local.xml', index_xml)
+
+        jobs_xml = self.client.get('/sitemap-jobs.xml').content.decode('utf-8')
+        self.assertIn(self.job.slug, jobs_xml)
+
+        local_xml = self.client.get('/sitemap-local.xml').content.decode('utf-8')
+        self.assertIn('/trades/solar-electrician/in/lagos/', local_xml)
+
+    def test_homepage_json_ld_gzip_and_noindex_filters(self):
+        home = self.client.get('/', HTTP_ACCEPT_ENCODING='gzip')
+        self.assertEqual(home.status_code, 200)
+        self.assertEqual(home.get('Content-Encoding'), 'gzip')
+
+        home_plain = self.client.get('/')
+        html = home_plain.content.decode('utf-8')
+        self.assertIn('"@type": "Organization"', html)
+        self.assertIn('"@type": "FAQPage"', html)
+        self.assertIn('<link rel="canonical"', html)
+
+        filtered_jobs = self.client.get('/jobs/?q=solar')
+        self.assertEqual(filtered_jobs.status_code, 200)
+        self.assertIn(b'<meta name="robots" content="noindex,follow">', filtered_jobs.content)
+
+    def test_programmatic_local_landing_pages_thin_vs_populated(self):
+        populated = self.client.get('/trades/solar-electrician/in/lagos/')
+        self.assertEqual(populated.status_code, 200)
+        self.assertIn(b'<meta name="robots" content="index,follow">', populated.content)
+        self.assertIn(b'Hire Verified Solar Electricians in Lagos, Nigeria', populated.content)
+
+        thin = self.client.get('/trades/solar-electrician/in/taraba/')
+        self.assertEqual(thin.status_code, 200)
+        self.assertIn(b'<meta name="robots" content="noindex,follow">', thin.content)
+
+        digital_cat = self.client.get('/digital/hire/backend-development/')
+        self.assertEqual(digital_cat.status_code, 200)
+        self.assertIn(b'<meta name="robots" content="index,follow">', digital_cat.content)
+        self.assertIn(b'Build Django REST API', digital_cat.content)
+
+
+class EmailEngagementSystemTests(TestCase):
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        self.worker_user = User.objects.create_user(
+            username='eng_worker',
+            email='eng_worker@example.com',
+            password='StrongPassword123!',
+            first_name='Tunde',
+            account_type='worker',
+        )
+        self.digital_user = User.objects.create_user(
+            username='eng_digital',
+            email='eng_digital@example.com',
+            password='StrongPassword123!',
+            first_name='Amaka',
+            account_type='digital_worker',
+        )
+        self.employer_user = User.objects.create_user(
+            username='eng_employer',
+            email='eng_employer@example.com',
+            password='StrongPassword123!',
+            first_name='Bola',
+            account_type='employer',
+        )
+
+    def tearDown(self):
+        cache.clear()
+        super().tearDown()
+
+    @patch('core.service.email_engagement.send_email', return_value=True)
+    def test_role_specific_welcome_emails_and_dedup(self, mock_send):
+        from core.models import EmailCampaignLog
+        from core.service.email_engagement import send_welcome_email
+
+        self.assertTrue(send_welcome_email(self.worker_user))
+        self.assertTrue(send_welcome_email(self.digital_user))
+        self.assertTrue(send_welcome_email(self.employer_user))
+        self.assertEqual(mock_send.call_count, 3)
+
+        subjects = [c.kwargs['subject'] for c in mock_send.call_args_list]
+        self.assertIn('Complete your trade profile', subjects[0])
+        self.assertIn('Upload your CV', subjects[1])
+        self.assertIn('Post your first job', subjects[2])
+        self.assertIn('List-Unsubscribe', mock_send.call_args_list[0].kwargs['headers'])
+
+        # Calling a second time is deduplicated by EmailCampaignLog
+        self.assertFalse(send_welcome_email(self.digital_user))
+        self.assertEqual(mock_send.call_count, 3)
+        self.assertEqual(
+            EmailCampaignLog.objects.filter(user=self.digital_user, campaign_key='welcome_day0').count(),
+            1,
+        )
+
+    @patch('core.service.email_engagement.send_email', return_value=True)
+    def test_day2_nudge_skips_completed_digital_worker_with_cv(self, mock_send):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from digital_skills.models import CVUpload
+        from core.service.email_engagement import send_onboarding_nudge
+
+        profile = self.digital_user.digital_worker_profile
+        # Incomplete profile without CV receives Day 2 nudge
+        self.assertTrue(send_onboarding_nudge(self.digital_user, step='day2'))
+        self.assertEqual(mock_send.call_count, 1)
+
+        # Worker who completed CVUpload + profile >= 70% skips Day 2 nudge
+        u2 = User.objects.create_user(
+            username='eng_digital_done',
+            email='eng_digital_done@example.com',
+            password='StrongPassword123!',
+            account_type='digital_worker',
+        )
+        p2 = u2.digital_worker_profile
+        p2.profile_completion = 80
+        p2.save(update_fields=['profile_completion'])
+        CVUpload.objects.create(
+            worker=p2,
+            cv_file=SimpleUploadedFile('cv.pdf', b'%PDF-1.4 ok', content_type='application/pdf'),
+            status=CVUpload.Status.DONE,
+        )
+        self.assertFalse(send_onboarding_nudge(u2, step='day2'))
+        self.assertEqual(mock_send.call_count, 1)
+
+    @patch('core.service.email_engagement.send_email', return_value=True)
+    def test_cv_ocr_match_email_respects_70_percent_threshold(self, mock_send):
+        from core.service.email_engagement import send_cv_ocr_match_email
+
+        profile = self.digital_user.digital_worker_profile
+        low_only = [{'gig_id': '11111111-1111-1111-1111-111111111111', 'title': 'Low Fit', 'score': 0.62, 'score_pct': 62}]
+        self.assertFalse(send_cv_ocr_match_email(profile, low_only, cv_upload_id='cv-low'))
+        self.assertEqual(mock_send.call_count, 0)
+
+        high = [{
+            'gig_id': '22222222-2222-2222-2222-222222222222',
+            'title': 'Django Backend Role',
+            'employer_name': 'Lagos FinTech',
+            'work_type_display': 'Fully Remote',
+            'state_display': 'Lagos',
+            'budget_display': '₦250,000',
+            'score': 0.84,
+            'score_pct': 84,
+        }]
+        self.assertTrue(send_cv_ocr_match_email(profile, high, cv_upload_id='cv-high'))
+        self.assertIn('Django Backend Role', mock_send.call_args.kwargs['html_content'])
+
+    @patch('core.service.email_engagement.send_email', return_value=True)
+    def test_employer_applicant_digest_and_weekly_digest(self, mock_send):
+        from core.service.email_engagement import send_employer_applicant_digest, send_weekly_digest_for_user
+        from digital_skills.models import DigitalApplication, DigitalGig, DigitalSkillCategory
+        from jobs.models import EmployerProfile
+
+        employer, _ = EmployerProfile.objects.get_or_create(
+            user=self.employer_user,
+            defaults={'company_name': 'NaijaTech Ltd', 'state': 'lagos'},
+        )
+        cat = DigitalSkillCategory.objects.create(name='Software QA', slug='software-qa-eng')
+        gig = DigitalGig.objects.create(
+            employer=employer,
+            category=cat,
+            title='QA Automation Engineer',
+            description='Playwright testing contract.',
+            work_type=DigitalGig.WorkType.REMOTE,
+            budget_type=DigitalGig.BudgetType.FIXED,
+            budget_min=150000,
+            status=DigitalGig.Status.ACTIVE,
+        )
+        DigitalApplication.objects.create(
+            gig=gig,
+            worker=self.digital_user.digital_worker_profile,
+            cover_note='Ready to test!',
+        )
+
+        self.assertTrue(send_employer_applicant_digest(employer))
+        self.assertIn('QA Automation Engineer', mock_send.call_args.kwargs['html_content'])
+
+        self.assertTrue(send_weekly_digest_for_user(self.digital_user))
+        self.assertIn('QA Automation Engineer', mock_send.call_args.kwargs['html_content'])
+
+    @patch('core.service.email_engagement.send_email', return_value=True)
+    def test_one_click_unsubscribe_preferences_and_weekly_cap(self, mock_send):
+        from core.models import EmailCampaignLog, EmailPreference
+        from core.service.email_engagement import (
+            MAX_ENGAGEMENT_EMAILS_PER_WEEK,
+            build_unsubscribe_url,
+            send_onboarding_nudge,
+            send_winback_email,
+        )
+
+        unsub_url = build_unsubscribe_url(self.worker_user, category='all')
+        unsub_path = '/' + unsub_url.split('://', 1)[1].split('/', 1)[1]
+
+        # RFC 8058 one-click POST without login
+        r_post = self.client.post(unsub_path)
+        self.assertEqual(r_post.status_code, 200)
+        pref = EmailPreference.objects.get(user=self.worker_user)
+        self.assertTrue(pref.unsubscribed_all)
+
+        # Unsubscribed user receives no engagement emails
+        self.assertFalse(send_onboarding_nudge(self.worker_user, step='day2'))
+        self.assertEqual(mock_send.call_count, 0)
+
+        # Authenticated /email-preferences/ toggles preferences back on
+        self.client.force_login(self.worker_user)
+        r_pref = self.client.post('/email-preferences/', data={
+            'onboarding_emails': 'on',
+            'match_alerts': 'on',
+            'weekly_digest': 'on',
+            'employer_digests': 'on',
+            'reengagement_emails': 'on',
+        })
+        self.assertEqual(r_pref.status_code, 302)
+        pref.refresh_from_db()
+        self.assertFalse(pref.unsubscribed_all)
+
+        # Global 7-day cap blocks additional engagement emails once cap is reached
+        for i in range(MAX_ENGAGEMENT_EMAILS_PER_WEEK):
+            EmailCampaignLog.objects.create(
+                user=self.digital_user,
+                campaign_key=f'dummy_{i}',
+                subject='Test',
+            )
+        self.assertFalse(send_winback_email(self.digital_user, tier='14d'))
+
+

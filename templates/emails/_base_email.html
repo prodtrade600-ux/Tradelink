@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <title>{% block email_title %}TradeLink NG{% endblock %}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f0f4f8;font-family:'Segoe UI',Arial,sans-serif;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f0f4f8;min-width:100%;">
+    <tr>
+      <td align="center" style="padding:32px 16px;">
+        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0"
+               style="max-width:600px;width:100%;background-color:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.08);">
+          <tr>
+            <td style="background-color:#1e3a5f;padding:28px 36px 24px;text-align:center;">
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 auto 8px;">
+                <tr>
+                  <td style="background-color:#f59e0b;border-radius:8px;padding:6px 14px;">
+                    <span style="font-size:20px;font-weight:800;color:#1e3a5f;letter-spacing:0.4px;font-family:'Segoe UI',Arial,sans-serif;">TradeLink</span>
+                  </td>
+                  <td style="padding-left:6px;">
+                    <span style="font-size:20px;font-weight:800;color:#ffffff;letter-spacing:0.4px;font-family:'Segoe UI',Arial,sans-serif;">NG</span>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:6px 0 0;font-size:12px;color:#93c5fd;letter-spacing:0.8px;text-transform:uppercase;font-family:'Segoe UI',Arial,sans-serif;">
+                Nigeria's Skilled Trades &amp; Digital Talent Platform
+              </p>
+            </td>
+          </tr>
+
+          {% block email_banner %}{% endblock %}
+
+          <tr>
+            <td style="padding:32px 36px 28px;color:#334155;font-size:15px;line-height:1.6;font-family:'Segoe UI',Arial,sans-serif;">
+              {% block email_body %}{% endblock %}
+            </td>
+          </tr>
+
+          <tr>
+            <td style="background-color:#f8fafc;border-top:1px solid #e2e8f0;padding:24px 36px;text-align:center;font-family:'Segoe UI',Arial,sans-serif;">
+              <p style="margin:0 0 8px;font-size:13px;color:#64748b;">
+                You received this email from <strong style="color:#1e3a5f;">TradeLink NG</strong>.
+              </p>
+              <p style="margin:0 0 14px;font-size:12px;color:#94a3b8;line-height:1.6;">
+                <a href="{{ preferences_url|default:site_url }}" style="color:#1e3a5f;text-decoration:underline;">Manage email preferences</a>
+                {% if category_unsubscribe_url %}
+                  &nbsp;&middot;&nbsp;
+                  <a href="{{ category_unsubscribe_url }}" style="color:#64748b;text-decoration:underline;">Turn off this alert type</a>
+                {% endif %}
+                {% if unsubscribe_url %}
+                  &nbsp;&middot;&nbsp;
+                  <a href="{{ unsubscribe_url }}" style="color:#64748b;text-decoration:underline;">Unsubscribe from all emails</a>
+                {% endif %}
+              </p>
+              <p style="margin:0;font-size:11px;color:#94a3b8;">
+                &copy; {% now "Y" %} TradeLink NG &middot; All rights reserved.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

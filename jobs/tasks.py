@@ -449,6 +449,26 @@ def send_job_match_email_task(self, worker_profile_id: str) -> None:
         )
         return
 
+    from core.models import EmailCampaignLog
+    from core.service.email_engagement import (
+        build_preferences_url,
+        build_unsubscribe_url,
+        can_send_engagement_email,
+    )
+
+    if not can_send_engagement_email(
+        worker.user,
+        campaign_key='artisan_match_alert',
+        category='match_alerts',
+        cooldown_days=2,
+        respect_global_cap=False,
+    ):
+        logger.info(
+            "Task: send_job_match_email_task — preference/cooldown skipped email for worker %s.",
+            worker_profile_id,
+        )
+        return
+
     # ── Query top 5 strong matches (score >= 0.65, active, not expired) ────
     matches = (
         CLIPMatch.objects.filter(
@@ -494,11 +514,15 @@ def send_job_match_email_task(self, worker_profile_id: str) -> None:
 
     # ── Render HTML email ──────────────────────────────────────────────────────
     worker_name = worker.user.first_name or worker.user.username
+    unsubscribe_url = build_unsubscribe_url(worker.user, category='match_alerts')
+    preferences_url = build_preferences_url()
     html_content = render_to_string('emails/job_matches_notification.html', {
         'worker_name': worker_name,
         'matches': match_data,
         'match_count': len(match_data),
         'site_url': site_url,
+        'unsubscribe_url': unsubscribe_url,
+        'preferences_url': preferences_url,
     })
 
     # ── Send email (Gmail in dev · Resend API in production) ──────────────────
@@ -512,9 +536,18 @@ def send_job_match_email_task(self, worker_profile_id: str) -> None:
         subject=subject,
         to=worker.user.email,
         html_content=html_content,
+        headers={
+            'List-Unsubscribe': f'<{unsubscribe_url}>',
+            'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+        },
     )
 
     if success:
+        EmailCampaignLog.objects.create(
+            user=worker.user,
+            campaign_key='artisan_match_alert',
+            subject=subject[:255],
+        )
         logger.info(
             "Task: send_job_match_email_task — email sent to %s (%d matches).",
             worker.user.email, match_count,

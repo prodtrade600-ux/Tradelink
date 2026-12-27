@@ -1,4 +1,4 @@
-"""
+ï»¿"""
 Django settings for technicians project.
 """
 
@@ -19,7 +19,7 @@ load_dotenv()
 # -- AI backend selection -------------------------------------------------------
 # Must be set HERE, at the very top of settings, before any import of
 # sentence_transformers / transformers / huggingface_hub can occur.
-# Setting them inside text_encoder._ensure_loaded() is too late — the
+# Setting them inside text_encoder._ensure_loaded() is too late ï¿½ the
 # huggingface_hub library caches its "check for updates" intent at import time.
 #
 # AI_BACKEND logic:
@@ -41,7 +41,7 @@ SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-production-fallback-k
 DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 
 if DEBUG:
-    ALLOWED_HOSTS = ["127.0.0.1", "localhost", "192.168.43.77", "172.21.24.77", "10.203.171.77"]
+    ALLOWED_HOSTS = ["127.0.0.1", "localhost", "192.168.43.77", "172.21.24.77", "10.203.171.77", "10.210.233.77", "10.44.242.77", "10.180.186.77", "192.168.50.77", "10.120.129.77", "10.108.245.77"]
 else:
     raw_hosts = os.environ.get('ALLOWED_HOSTS', '')
     ALLOWED_HOSTS = [h.strip() for h in raw_hosts.split(',') if h.strip()] if raw_hosts else ["*"]
@@ -129,6 +129,7 @@ INSTALLED_APPS = [
     'contacts.apps.ContactsConfig',
     'blog.apps.BlogConfig',
     'digital_skills.apps.DigitalSkillsConfig',
+    'billing.apps.BillingConfig',
 ]
 
 
@@ -153,6 +154,7 @@ SITE_ID = 1
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "django.middleware.gzip.GZipMiddleware",
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'core.middleware.TerminalErrorLoggingMiddleware',   # Logs production 500 errors to terminal with full context & traceback
     'core.middleware.GlobalRateLimitMiddleware',       # global 300 req/min per-IP backstop
@@ -243,7 +245,7 @@ else:
         # Running sync views inside an ASGI server (via asgiref's thread pool)
         # means the DB connection used to CREATE a cursor (during Paginator
         # queryset iteration) can differ from the connection used to FETCH rows
-        # during template rendering — causing:
+        # during template rendering ï¿½ causing:
         #   OperationalError: cursor "..." does not exist
         # Setting this forces Django to use client-side cursors (fetchall)
         # which are not tied to a single connection.
@@ -261,7 +263,7 @@ else:
 _redis_url = os.environ.get('REDIS_URL', '')
 
 if _redis_url and _redis_url.startswith('rediss://'):
-    # Production — Upstash Redis over TLS (rediss://)
+    # Production ï¿½ Upstash Redis over TLS (rediss://)
     # Pass ssl=True + ssl_cert_reqs=None so asyncio redis skips cert verification
     # (Upstash uses self-signed certs on the free tier)
     CHANNEL_LAYERS = {
@@ -278,7 +280,7 @@ if _redis_url and _redis_url.startswith('rediss://'):
         }
     }
 elif _redis_url:
-    # Production — plain Redis (redis://)
+    # Production ï¿½ plain Redis (redis://)
     CHANNEL_LAYERS = {
         'default': {
             'BACKEND': 'channels_redis.core.RedisChannelLayer',
@@ -290,14 +292,14 @@ elif _redis_url:
         }
     }
 elif not DEBUG:
-    # Production without Redis — fallback to InMemoryChannelLayer so WebSockets don't crash
+    # Production without Redis ï¿½ fallback to InMemoryChannelLayer so WebSockets don't crash
     CHANNEL_LAYERS = {
         'default': {
             'BACKEND': 'channels.layers.InMemoryChannelLayer',
         }
     }
 else:
-    # Development — local Redis
+    # Development ï¿½ local Redis
     CHANNEL_LAYERS = {
         'default': {
             'BACKEND': 'channels_redis.core.RedisChannelLayer',
@@ -443,7 +445,7 @@ else:
                 "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
             },
             "staticfiles": {
-                "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
+                "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
             },
         }
     else:
@@ -452,7 +454,7 @@ else:
                 "BACKEND": "django.core.files.storage.FileSystemStorage",
             },
             "staticfiles": {
-                "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
+                "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
             },
         }
 
@@ -600,11 +602,11 @@ FLW_REDIRECT_URL  = os.environ.get('FLW_REDIRECT_URL', _default_callback)
 # (e.g. email templates, Celery tasks).
 #
 # Resolution order:
-#   1. SITE_BASE_URL env var  — set this in production when you have a custom
+#   1. SITE_BASE_URL env var  ï¿½ set this in production when you have a custom
 #                               domain (e.g. https://tradelink.ng)
-#   2. Railway public domain  — auto-detected from RAILWAY_PUBLIC_DOMAIN
-#   3. Render hostname        — auto-detected from RENDER_EXTERNAL_HOSTNAME
-#   4. http://localhost:8000  — local development fallback
+#   2. Railway public domain  ï¿½ auto-detected from RAILWAY_PUBLIC_DOMAIN
+#   3. Render hostname        ï¿½ auto-detected from RENDER_EXTERNAL_HOSTNAME
+#   4. http://localhost:8000  ï¿½ local development fallback
 _site_host = (
     os.environ.get('RAILWAY_PUBLIC_DOMAIN')
     or os.environ.get('RENDER_EXTERNAL_HOSTNAME')
@@ -628,7 +630,7 @@ BOT_PROVIDER = os.environ.get('BOT_PROVIDER', 'twilio')  # 'twilio' | 'meta'
 
 # --- Twilio (current default) ---
 # Used when BOT_PROVIDER=twilio.
-# Sign up at https://twilio.com — use the WhatsApp Sandbox for immediate access.
+# Sign up at https://twilio.com ï¿½ use the WhatsApp Sandbox for immediate access.
 TWILIO_ACCOUNT_SID = os.environ.get('TWILIO_ACCOUNT_SID', '')
 TWILIO_AUTH_TOKEN  = os.environ.get('TWILIO_AUTH_TOKEN', '')
 TWILIO_FROM_NUMBER = os.environ.get('TWILIO_FROM_NUMBER', '')  # E.164, e.g. +14155238886
@@ -646,7 +648,7 @@ WHATSAPP_API_VERSION     = 'v19.0'
 #
 # Strategy:
 #   - Development (DEBUG=True):  Gmail SMTP via Django's built-in backend.
-#   - Production (DEBUG=False):  Resend HTTP API — bypasses all SMTP port
+#   - Production (DEBUG=False):  Resend HTTP API ï¿½ bypasses all SMTP port
 #                                restrictions that cloud/container hosts enforce.
 #
 # Required env vars:
@@ -668,16 +670,16 @@ if DEBUG:
     EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '').replace(' ', '').strip()
     DEFAULT_FROM_EMAIL  = os.environ.get('DEFAULT_FROM_EMAIL') or EMAIL_HOST_USER
 else:
-    # -- Production: Resend HTTP API (port 443 — never blocked) ----------------
+    # -- Production: Resend HTTP API (port 443 ï¿½ never blocked) ----------------
     # Django's EMAIL_BACKEND is intentionally NOT set here; all email in
     # production must go through the send_email() helper in core/email.py
     # which calls the Resend SDK directly over HTTPS.
-    EMAIL_BACKEND = 'django.core.mail.backends.dummy.EmailBackend'  # safety net — blocks accidental SMTP fallback
+    EMAIL_BACKEND = 'django.core.mail.backends.dummy.EmailBackend'  # safety net ï¿½ blocks accidental SMTP fallback
 
 
 
 # FastEmbed ONNX model cache.
-# On Railway (Linux), the app root is always /app — use the same absolute path
+# On Railway (Linux), the app root is always /app ï¿½ use the same absolute path
 # that nixpacks.toml writes the model to during build, so the cache is found
 # immediately without any HuggingFace network calls.
 # On Windows (local dev), fall back to BASE_DIR / '.fastembed_cache'.
@@ -686,7 +688,7 @@ _default_cache = '/app/.fastembed_cache' if _platform.system() != 'Windows' else
 os.environ.setdefault('FASTEMBED_CACHE_PATH', _default_cache)
 os.environ.setdefault('ENABLE_CLIP', 'False')  # Keep False on 512MB RAM instances to prevent OOM SIGKILL
 
-# Disable symlinks — use real copies of files instead (required on Windows
+# Disable symlinks ï¿½ use real copies of files instead (required on Windows
 # unless Developer Mode / symlink privilege is enabled)
 os.environ.setdefault('HUGGINGFACE_HUB_SYMLINKS_MODE', 'copy')
 os.environ.setdefault('HF_HUB_DISABLE_SYMLINKS_WARNING', '1')
@@ -749,7 +751,52 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'marketplace.tasks.recompute_all_product_embeddings_task',
         'schedule': crontab(hour=2, minute=30),
     },
+    'recompute-all-digital-embeddings-daily': {
+        'task': 'digital_skills.tasks.recompute_all_digital_embeddings_task',
+        'schedule': crontab(hour=3, minute=0),
+    },
+    'email-onboarding-drip-daily': {
+        'task': 'core.tasks.run_onboarding_drip_task',
+        'schedule': crontab(hour=9, minute=0),        # 10:00 AM WAT daily
+    },
+    'email-employer-applicant-digest-daily': {
+        'task': 'core.tasks.run_employer_applicant_digest_task',
+        'schedule': crontab(hour=17, minute=0),       # 6:00 PM WAT daily
+    },
+    'email-digital-match-alerts-biweekly': {
+        'task': 'core.tasks.run_digital_match_alerts_task',
+        'schedule': crontab(hour=10, minute=0, day_of_week='tue,fri'),
+    },
+    'email-weekly-digest': {
+        'task': 'core.tasks.run_weekly_digest_task',
+        'schedule': crontab(hour=7, minute=0, day_of_week='mon'),
+    },
+    'email-winback-daily': {
+        'task': 'core.tasks.run_winback_campaigns_task',
+        'schedule': crontab(hour=11, minute=0),       # 12:00 PM WAT daily
+    },
+    'expire-featured-boosts-hourly': {
+        'task': 'billing.tasks.expire_featured_boosts_task',
+        'schedule': crontab(minute=15),
+    },
+    'reset-employer-subscriptions-daily': {
+        'task': 'billing.tasks.reset_employer_subscriptions_task',
+        'schedule': crontab(hour=0, minute=30),
+    },
 }
+
+# ==================================
+# MONETIZATION CONFIG (NGN)
+# ==================================
+KYC_FREE_FIRST_NIN             = os.environ.get('KYC_FREE_FIRST_NIN', 'True') == 'True'
+KYC_NIN_FEE_NGN                = os.environ.get('KYC_NIN_FEE_NGN', '500.00')
+KYC_BVN_FEE_NGN                = os.environ.get('KYC_BVN_FEE_NGN', '1000.00')
+KYC_CAC_FEE_NGN                = os.environ.get('KYC_CAC_FEE_NGN', '4000.00')
+MARKETPLACE_INSPECTION_FEE_NGN = os.environ.get('MARKETPLACE_INSPECTION_FEE_NGN', '2500.00')
+MARKETPLACE_DELIVERY_FEE_NGN   = os.environ.get('MARKETPLACE_DELIVERY_FEE_NGN', '3500.00')
+SERVICE_MANAGED_HIRING_FEE_NGN = os.environ.get('SERVICE_MANAGED_HIRING_FEE_NGN', '25000.00')
+SERVICE_CV_POLISH_FEE_NGN      = os.environ.get('SERVICE_CV_POLISH_FEE_NGN', '1500.00')
+SERVICE_TRADE_ID_CARD_FEE_NGN  = os.environ.get('SERVICE_TRADE_ID_CARD_FEE_NGN', '2500.00')
 RECOVERY_CODE = os.environ.get("RECOVERY_CODE")
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

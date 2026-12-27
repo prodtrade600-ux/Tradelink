@@ -1,0 +1,636 @@
+/* =====================================================================
+   TRADELINK NG — TALENT SEARCH V2 (HirePadi-Inspired Editorial Bento)
+   Clean hairline borders, emerald trust/match signals, crisp typography,
+   full Light (default) + [data-theme="dark"] support, zero overflow.
+===================================================================== */
+
+:root {
+  --ts-bg:            #F8F5F0;
+  --ts-bg-alt:        #FFFFFF;
+  --ts-surface:       #FFFFFF;
+  --ts-surface-2:     #F3EFE9;
+  --ts-border:        rgba(28, 16, 9, 0.09);
+  --ts-border-strong: rgba(249, 115, 22, 0.36);
+  --ts-text-1:        #14100C;
+  --ts-text-2:        #4E4337;
+  --ts-text-3:        #7D6F5E;
+  --ts-accent:        #F97316;
+  --ts-amber:         #D97706;
+  --ts-green:         #059669;
+  --ts-green-soft:    rgba(16, 185, 129, 0.12);
+  --ts-sky:           #0284C7;
+  --ts-sky-soft:      rgba(2, 132, 199, 0.10);
+  --ts-cta-bg:        #14100C;
+  --ts-cta-fg:        #FFFFFF;
+  --ts-shadow:        0 10px 30px rgba(20, 16, 12, 0.06);
+  --ts-shadow-hover:  0 18px 46px rgba(20, 16, 12, 0.10);
+  --ts-r-xl:          20px;
+  --ts-r-lg:          14px;
+  --ts-r-md:          10px;
+}
+
+[data-theme="dark"] {
+  --ts-bg:            #090B10;
+  --ts-bg-alt:        #0D1017;
+  --ts-surface:       #111520;
+  --ts-surface-2:     #161B28;
+  --ts-border:        rgba(255, 255, 255, 0.08);
+  --ts-border-strong: rgba(249, 115, 22, 0.42);
+  --ts-text-1:        #F8FAFC;
+  --ts-text-2:        rgba(226, 232, 240, 0.78);
+  --ts-text-3:        rgba(148, 163, 184, 0.66);
+  --ts-accent:        #F97316;
+  --ts-amber:         #F59E0B;
+  --ts-green:         #10B981;
+  --ts-green-soft:    rgba(16, 185, 129, 0.14);
+  --ts-sky:           #38BDF8;
+  --ts-sky-soft:      rgba(56, 189, 248, 0.12);
+  --ts-cta-bg:        #F8FAFC;
+  --ts-cta-fg:        #090B10;
+  --ts-shadow:        0 12px 34px rgba(0, 0, 0, 0.35);
+  --ts-shadow-hover:  0 20px 52px rgba(0, 0, 0, 0.50);
+}
+
+/* ── Page Shell ─────────────────────────────────────────────────────── */
+.ts-page {
+  min-height: 100vh;
+  background: var(--ts-bg);
+  padding: calc(var(--nav-h) + clamp(28px, 4vw, 48px)) clamp(14px, 4vw, 40px) 84px;
+  overflow-x: clip;
+  position: relative;
+  z-index: 1;
+}
+
+.ts-wrap {
+  max-width: 1220px;
+  margin: 0 auto;
+  width: 100%;
+  min-width: 0;
+}
+
+/* ── Header ─────────────────────────────────────────────────────────── */
+.ts-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  margin-bottom: 26px;
+}
+
+.ts-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  color: var(--ts-accent);
+  margin-bottom: 8px;
+}
+
+.ts-title {
+  font-family: 'Fraunces', serif;
+  font-size: clamp(1.9rem, 4vw, 2.9rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--ts-text-1);
+  margin-bottom: 8px;
+}
+
+.ts-title span { color: var(--ts-accent); }
+
+.ts-lead {
+  font-size: clamp(0.92rem, 1.3vw, 1.02rem);
+  line-height: 1.6;
+  color: var(--ts-text-2);
+  max-width: 600px;
+}
+
+.ts-head-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+/* ── Buttons ────────────────────────────────────────────────────────── */
+.ts-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-size: 0.87rem;
+  font-weight: 700;
+  text-decoration: none;
+  border: 1px solid transparent;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+  white-space: nowrap;
+}
+
+.ts-btn:hover { transform: translateY(-1px); }
+
+.ts-btn--solid {
+  background: var(--ts-cta-bg);
+  color: var(--ts-cta-fg);
+}
+
+.ts-btn--accent {
+  background: linear-gradient(135deg, #F59E0B, #F97316);
+  color: #090B10;
+  box-shadow: 0 6px 20px rgba(249, 115, 22, 0.22);
+}
+
+.ts-btn--outline {
+  background: var(--ts-surface);
+  color: var(--ts-text-1);
+  border-color: var(--ts-border);
+}
+
+.ts-btn--outline:hover { border-color: var(--ts-border-strong); }
+
+.ts-btn--sm {
+  padding: 8px 13px;
+  font-size: 0.8rem;
+  border-radius: 9px;
+}
+
+/* ── Search Panel Card ──────────────────────────────────────────────── */
+.ts-search-card {
+  background: var(--ts-surface);
+  border: 1px solid var(--ts-border);
+  border-radius: var(--ts-r-xl);
+  padding: clamp(18px, 3vw, 28px);
+  box-shadow: var(--ts-shadow);
+  margin-bottom: 26px;
+}
+
+.ts-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 16px;
+  background: var(--ts-bg);
+  border: 1px solid var(--ts-border);
+  border-radius: var(--ts-r-lg);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  margin-bottom: 16px;
+}
+
+.ts-search-bar:focus-within {
+  border-color: var(--ts-accent);
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.14);
+}
+
+.ts-search-bar i.fa-search {
+  color: var(--ts-accent);
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.ts-keyword-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--ts-text-1);
+  font-family: inherit;
+  font-size: 0.96rem;
+  padding: 10px 0;
+}
+
+.ts-keyword-input::placeholder { color: var(--ts-text-3); }
+
+/* Filters Grid */
+.ts-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ts-field { min-width: 0; }
+
+.ts-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.9px;
+  color: var(--ts-text-3);
+  margin-bottom: 6px;
+}
+
+.ts-label i { color: var(--ts-accent); font-size: 0.72rem; }
+
+.ts-select-wrap {
+  position: relative;
+}
+
+.ts-select-wrap select,
+.ts-filter-select {
+  width: 100%;
+  min-width: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--ts-bg);
+  color: var(--ts-text-1);
+  border: 1px solid var(--ts-border);
+  border-radius: var(--ts-r-md);
+  padding: 10px 32px 10px 12px;
+  font-family: inherit;
+  font-size: 0.87rem;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.18s ease;
+}
+
+.ts-select-wrap select:focus,
+.ts-filter-select:focus {
+  border-color: var(--ts-accent);
+}
+
+.ts-select-wrap select option {
+  background: var(--ts-surface);
+  color: var(--ts-text-1);
+}
+
+.ts-select-arrow {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ts-text-3);
+  font-size: 0.7rem;
+  pointer-events: none;
+}
+
+/* Toggle Row */
+.ts-filter-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ts-border);
+}
+
+.ts-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ts-toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--ts-surface-2);
+  border: 1px solid var(--ts-border);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ts-text-2);
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.16s ease;
+}
+
+.ts-toggle-pill input[type="checkbox"] {
+  accent-color: var(--ts-accent);
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.ts-toggle-pill.is-active {
+  background: rgba(249, 115, 22, 0.12);
+  border-color: var(--ts-accent);
+  color: var(--ts-accent);
+}
+
+/* Popular Scroll Strip */
+.ts-popular {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.ts-popular::-webkit-scrollbar { display: none; }
+
+.ts-popular-lbl {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ts-text-3);
+  flex-shrink: 0;
+}
+
+.ts-quick-chip {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--ts-surface-2);
+  border: 1px solid var(--ts-border);
+  color: var(--ts-text-2);
+  text-decoration: none;
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: border-color 0.16s ease, color 0.16s ease;
+}
+
+.ts-quick-chip:hover {
+  border-color: var(--ts-accent);
+  color: var(--ts-accent);
+}
+
+/* ── Results Bar ────────────────────────────────────────────────────── */
+.ts-results-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.ts-results-count {
+  font-size: 0.94rem;
+  color: var(--ts-text-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.ts-results-count strong { color: var(--ts-text-1); }
+
+.ts-ai-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--ts-green-soft);
+  color: var(--ts-green);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+/* ── Talent Grid & Cards ────────────────────────────────────────────── */
+.ts-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.ts-card {
+  background: var(--ts-surface);
+  border: 1px solid var(--ts-border);
+  border-radius: var(--ts-r-xl);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ts-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--ts-border-strong);
+  box-shadow: var(--ts-shadow-hover);
+}
+
+.ts-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  min-width: 0;
+}
+
+.ts-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(249, 115, 22, 0.12));
+  border: 1px solid rgba(249, 115, 22, 0.28);
+  color: var(--ts-accent);
+  font-family: 'Fraunces', serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.ts-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+.ts-meta { flex: 1; min-width: 0; }
+
+.ts-name {
+  display: block;
+  font-family: 'Fraunces', serif;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--ts-text-1);
+  text-decoration: none;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+
+.ts-name:hover { color: var(--ts-accent); }
+
+.ts-trade {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ts-accent);
+  margin-top: 2px;
+}
+
+.ts-loc {
+  font-size: 0.78rem;
+  color: var(--ts-text-3);
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ts-bookmark {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--ts-border);
+  background: var(--ts-surface-2);
+  color: var(--ts-text-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.16s ease;
+}
+
+.ts-bookmark:hover,
+.ts-bookmark.saved {
+  color: var(--ts-accent);
+  border-color: var(--ts-border-strong);
+  background: rgba(249, 115, 22, 0.12);
+}
+
+.ts-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ts-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: var(--ts-surface-2);
+  color: var(--ts-text-2);
+  border: 1px solid var(--ts-border);
+}
+
+.ts-chip--green { background: var(--ts-green-soft); color: var(--ts-green); border-color: rgba(16, 185, 129, 0.24); }
+.ts-chip--sky   { background: var(--ts-sky-soft); color: var(--ts-sky); border-color: rgba(2, 132, 199, 0.24); }
+.ts-chip--amber { background: rgba(249, 115, 22, 0.12); color: var(--ts-accent); border-color: rgba(249, 115, 22, 0.26); }
+
+/* Key Stats Strip */
+.ts-stats-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--ts-bg);
+  border: 1px solid var(--ts-border);
+}
+
+.ts-stat-cell span {
+  display: block;
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--ts-text-3);
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.ts-stat-cell strong {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--ts-text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ts-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.ts-skill {
+  font-size: 0.72rem;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: var(--ts-surface-2);
+  color: var(--ts-text-2);
+}
+
+.ts-card-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ts-border);
+}
+
+/* ── Pagination & Empty ─────────────────────────────────────────────── */
+.ts-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 32px;
+}
+
+.ts-empty {
+  background: var(--ts-surface);
+  border: 1px solid var(--ts-border);
+  border-radius: var(--ts-r-xl);
+  padding: 56px 24px;
+  text-align: center;
+  max-width: 560px;
+  margin: 24px auto;
+}
+
+.ts-empty-ico {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: rgba(249, 115, 22, 0.12);
+  color: var(--ts-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  margin-bottom: 14px;
+}
+
+/* ── Responsive ─────────────────────────────────────────────────────── */
+@media (max-width: 1100px) {
+  .ts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+  .ts-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+  .ts-grid { grid-template-columns: 1fr; }
+  .ts-search-bar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 10px 12px;
+  }
+  .ts-search-bar i.fa-search { display: none; }
+  .ts-search-bar .ts-btn { width: 100%; }
+  .ts-filter-grid { grid-template-columns: 1fr; }
+  .ts-head-links { width: 100%; }
+  .ts-head-links .ts-btn { flex: 1; }
+}
+
+@media (max-width: 380px) {
+  .ts-stats-strip { grid-template-columns: 1fr 1fr; }
+  .ts-stats-strip .ts-stat-cell:last-child { grid-column: 1 / -1; }
+  .ts-card-actions { grid-template-columns: 1fr; }
+}

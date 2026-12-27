@@ -5,7 +5,11 @@ Forms for the digital_skills app.
 """
 
 from django import forms
+from jobs.models import NIGERIAN_STATES
 from .models import (
+    CVUpload,
+    DigitalSkillCategory,
+    DigitalSubSkill,
     DigitalWorkerProfile,
     DigitalPortfolioItem,
     DigitalGig,
@@ -141,7 +145,7 @@ class DigitalGigForm(forms.ModelForm):
     class Meta:
         model  = DigitalGig
         fields = [
-            'title', 'description', 'category', 'required_sub_skills',
+            'title', 'description', 'image', 'category', 'required_sub_skills',
             'budget_type', 'budget_min', 'budget_max',
             'work_type', 'state', 'deadline', 'status',
             'external_url',
@@ -149,6 +153,7 @@ class DigitalGigForm(forms.ModelForm):
         widgets = {
             'title':              forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Design a logo for my fintech startup'}),
             'description':        forms.Textarea(attrs={'class': 'form-control', 'rows': 6}),
+            'image':              forms.ClearableFileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
             'category':           forms.Select(attrs={'class': 'form-select'}),
             'required_sub_skills': forms.CheckboxSelectMultiple(),
             'budget_type':        forms.Select(attrs={'class': 'form-select'}),
@@ -196,3 +201,95 @@ class DigitalApplicationForm(forms.ModelForm):
                 'Cover note must be at least 30 characters. Tell the employer about yourself!'
             )
         return note
+
+
+# ── CV Upload Form (Graduate / Digital Worker) ────────────────────────────────
+
+class CVUploadForm(forms.ModelForm):
+    """Upload a CV (PDF, DOCX, or image scan) up to 5 MB for OCR & matching."""
+
+    MAX_FILE_BYTES = 5 * 1024 * 1024
+    ALLOWED_EXTENSIONS = {'.pdf', '.docx', '.png', '.jpg', '.jpeg', '.webp'}
+
+    class Meta:
+        model  = CVUpload
+        fields = ['cv_file']
+        widgets = {
+            'cv_file': forms.ClearableFileInput(attrs={
+                'accept': '.pdf,.docx,.png,.jpg,.jpeg,.webp',
+                'class': 'cv-file-input',
+                'id': 'id_cv_file',
+            }),
+        }
+
+    def clean_cv_file(self):
+        import os
+        uploaded = self.cleaned_data.get('cv_file')
+        if not uploaded:
+            raise forms.ValidationError('Please select a CV file to upload.')
+        ext = os.path.splitext((uploaded.name or '').lower())[1]
+        if ext not in self.ALLOWED_EXTENSIONS:
+            raise forms.ValidationError(
+                'Unsupported file format. Upload a PDF, DOCX, PNG, or JPG file.'
+            )
+        if getattr(uploaded, 'size', 0) > self.MAX_FILE_BYTES:
+            raise forms.ValidationError('CV file size must not exceed 5 MB.')
+        return uploaded
+
+
+class CVApplyProfileForm(forms.Form):
+    """
+    Confirmation form allowing the worker to review/adjust OCR-extracted CV
+    fields before applying them to their DigitalWorkerProfile.
+    """
+
+    headline = forms.CharField(
+        max_length=200, required=False,
+        widget=forms.TextInput(attrs={'class': 'dg-input', 'placeholder': 'Professional headline'}),
+    )
+    bio = forms.CharField(
+        required=False,
+        widget=forms.Textarea(attrs={'class': 'dg-input', 'rows': 4, 'placeholder': 'Professional bio'}),
+    )
+    primary_category = forms.ModelChoiceField(
+        queryset=DigitalSkillCategory.objects.filter(is_active=True).order_by('display_order', 'name'),
+        required=False,
+        empty_label='— Keep current / Choose category —',
+        widget=forms.Select(attrs={'class': 'dg-select'}),
+    )
+    sub_skills = forms.ModelMultipleChoiceField(
+        queryset=DigitalSubSkill.objects.filter(is_active=True).select_related('category'),
+        required=False,
+        widget=forms.CheckboxSelectMultiple(),
+    )
+    experience_level = forms.ChoiceField(
+        choices=DigitalWorkerProfile.ExperienceLevel.choices,
+        required=False,
+        widget=forms.Select(attrs={'class': 'dg-select'}),
+    )
+    years_experience = forms.IntegerField(
+        min_value=0, max_value=50, required=False,
+        widget=forms.NumberInput(attrs={'class': 'dg-input', 'min': '0', 'max': '50'}),
+    )
+    state = forms.ChoiceField(
+        choices=[('', '— Keep current / Select state —')] + list(NIGERIAN_STATES),
+        required=False,
+        widget=forms.Select(attrs={'class': 'dg-select'}),
+    )
+    portfolio_url = forms.URLField(
+        required=False,
+        widget=forms.URLInput(attrs={'class': 'dg-input', 'placeholder': 'https://github.com/... or portfolio'}),
+    )
+    linkedin_url = forms.URLField(
+        required=False,
+        widget=forms.URLInput(attrs={'class': 'dg-input', 'placeholder': 'https://linkedin.com/in/...'}),
+    )
+    twitter_url = forms.URLField(
+        required=False,
+        widget=forms.URLInput(attrs={'class': 'dg-input', 'placeholder': 'https://x.com/...'}),
+    )
+    whatsapp_number = forms.CharField(
+        max_length=20, required=False,
+        widget=forms.TextInput(attrs={'class': 'dg-input', 'placeholder': '+2348012345678'}),
+    )
+

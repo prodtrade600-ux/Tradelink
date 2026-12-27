@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Boost Your Visibility — TradeLink NG{% endblock %}
+
+{% block extra_head %}
+<style>
+.bs-page { padding: calc(var(--nav-h) + 44px) clamp(16px, 4vw, 48px) 80px; max-width: 1020px; margin: 0 auto; }
+.bs-page h1 { font-family: 'Fraunces', serif; font-size: clamp(1.8rem, 3.5vw, 2.5rem); margin-bottom: 8px; }
+.bs-target { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--r-xl); padding: 22px; margin-bottom: 18px; }
+.bs-target-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.bs-pkgs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.bs-pkg { border: 1px solid var(--border-subtle); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.bs-btn { border: none; border-radius: var(--r-pill); padding: 9px 14px; font-weight: 700; cursor: pointer; background: linear-gradient(135deg, var(--amber), var(--orange)); color: #090B10; width: 100%; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="bs-page">
+  <h1><i class="fas fa-bolt" style="color:var(--amber);"></i> Featured Boosts</h1>
+  <p style="color:var(--text-2);margin-bottom:28px;">Pin your profile, job posting, digital gig, or marketplace listing to the top of search results.</p>
+
+  {% for t in targets %}
+  <div class="bs-target">
+    <div class="bs-target-head">
+      <div>
+        <small style="text-transform:uppercase;letter-spacing:1px;color:var(--amber);font-weight:700;">{{ t.type_label }}</small>
+        <h2 style="font-size:1.15rem;margin-top:2px;">{{ t.label }}</h2>
+      </div>
+      {% if t.is_featured %}
+        <span style="background:rgba(16,185,129,.15);color:#10B981;padding:4px 12px;border-radius:999px;font-size:.78rem;font-weight:700;">
+          Featured{% if t.featured_until %} until {{ t.featured_until|date:"d M Y" }}{% endif %}
+        </span>
+      {% endif %}
+    </div>
+    <div class="bs-pkgs">
+      {% for pkg in t.packages %}
+      <div class="bs-pkg">
+        <strong>{{ pkg.name }}</strong>
+        <span style="font-family:'Fraunces',serif;font-size:1.35rem;">₦{{ pkg.price_ngn|floatformat:0|intcomma }}</span>
+        <small style="color:var(--text-2);">{{ pkg.description }}</small>
+        <form method="post" action="{% url 'billing:boost_purchase' %}" style="margin-top:auto;">
+          {% csrf_token %}
+          <input type="hidden" name="package_id" value="{{ pkg.pk }}">
+          <input type="hidden" name="target_type" value="{{ t.type }}">
+          <input type="hidden" name="target_id" value="{{ t.id }}">
+          <button type="submit" class="bs-btn">Boost for {{ pkg.duration_days }} days</button>
+        </form>
+      </div>
+      {% empty %}
+        <p style="color:var(--text-3);font-size:.88rem;">No boost packages configured for this type yet. Run <code>seed_monetization</code>.</p>
+      {% endfor %}
+    </div>
+  </div>
+  {% empty %}
+    <div class="bs-target">
+      <p style="color:var(--text-2);">Create an artisan profile, digital worker profile, active job, gig, or product listing first to boost it.</p>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

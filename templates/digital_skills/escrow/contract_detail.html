@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}{{ contract.title }} — Digital Escrow{% endblock %}
+
+{% block extra_head %}
+<style>
+.dd-page { padding: calc(var(--nav-h) + 44px) clamp(16px, 4vw, 48px) 80px; max-width: 960px; margin: 0 auto; }
+.dd-box { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--r-xl); padding: 22px; margin-bottom: 18px; }
+.dd-btn { border: none; border-radius: var(--r-pill); padding: 9px 16px; font-weight: 700; cursor: pointer; background: linear-gradient(135deg, var(--amber), var(--orange)); color: #090B10; font-size: .85rem; }
+.dd-btn--danger { background: rgba(239,68,68,.15); color: #EF4444; }
+.dd-input { width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border-subtle); background: transparent; color: var(--text-1); margin-bottom: 10px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dd-page">
+  <a href="{% url 'digital:contract_list' %}" style="color:var(--amber);text-decoration:none;font-size:.88rem;">← Back to Digital Contracts</a>
+  <h1 style="font-family:'Fraunces',serif;font-size:1.9rem;margin:10px 0 4px;">{{ contract.title }}</h1>
+  <p style="color:var(--text-2);margin-bottom:22px;">{{ contract.employer }} ↔ {{ contract.worker.user.username }} · Platform fee: {{ contract.platform_fee_pct }}% · Status: <strong>{{ contract.get_status_display }}</strong></p>
+
+  {% if not is_employer %}
+  <div class="dd-box">
+    <h3 style="margin-bottom:10px;">Payout Bank Account (NUBAN)</h3>
+    {% if bank_account %}
+      <p style="color:var(--text-2);margin-bottom:10px;">Saved: <strong>{{ bank_account.bank_name }}</strong> — {{ bank_account.account_name }} (****{{ bank_account.account_number|slice:"-4:" }})</p>
+    {% endif %}
+    <form method="post" action="{% url 'digital:bank_account_save' %}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.path }}">
+      <input class="dd-input" name="bank_name" placeholder="Bank name" value="{{ bank_account.bank_name|default:'' }}" required>
+      <input class="dd-input" name="bank_code" placeholder="Bank code (e.g. 044)" value="{{ bank_account.bank_code|default:'' }}" required>
+      <input class="dd-input" name="account_number" placeholder="10-digit NUBAN" maxlength="10" value="{{ bank_account.account_number|default:'' }}" required>
+      <input class="dd-input" name="account_name" placeholder="Account name" value="{{ bank_account.account_name|default:'' }}" required>
+      <button type="submit" class="dd-btn">Save Bank Account</button>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if is_employer %}
+  <div class="dd-box">
+    <h3 style="margin-bottom:10px;">Add Milestone</h3>
+    <form method="post" action="{% url 'digital:milestone_create' contract.pk %}">
+      {% csrf_token %}
+      <input class="dd-input" name="title" placeholder="Milestone title (e.g. UI Wireframes)" required>
+      <input class="dd-input" name="amount" type="number" step="0.01" min="100" placeholder="Amount in NGN" required>
+      <textarea class="dd-input" name="description" rows="2" placeholder="Deliverables expected"></textarea>
+      <button type="submit" class="dd-btn">Create Milestone</button>
+    </form>
+  </div>
+  {% endif %}
+
+  {% for ms in milestones %}
+  <div class="dd-box">
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+      <div>
+        <strong>{{ ms.title }}</strong>
+        <span style="color:var(--amber);font-weight:700;margin-left:8px;">₦{{ ms.amount|floatformat:2|intcomma }}</span>
+      </div>
+      <span style="font-size:.78rem;font-weight:700;color:var(--text-2);">{{ ms.get_status_display }}</span>
+    </div>
+    {% if ms.description %}<p style="color:var(--text-2);font-size:.9rem;margin-bottom:8px;">{{ ms.description }}</p>{% endif %}
+    {% if ms.worker_amount %}<small style="display:block;color:var(--text-3);margin-bottom:10px;">Worker payout: ₦{{ ms.worker_amount|floatformat:2|intcomma }} (Fee: ₦{{ ms.platform_fee_amount|floatformat:2|intcomma }})</small>{% endif %}
+    {% if ms.submission_note %}<p style="font-size:.86rem;background:rgba(59,130,246,.08);padding:8px 12px;border-radius:8px;margin-bottom:10px;"><strong>Delivery note:</strong> {{ ms.submission_note }}</p>{% endif %}
+
+    <div style="display:flex;flex-wrap:wrap;gap:10px;">
+      {% if is_employer and ms.status == 'unfunded' %}
+      <form method="post" action="{% url 'digital:milestone_fund' ms.pk %}">{% csrf_token %}<button class="dd-btn">Fund Escrow</button></form>
+      {% endif %}
+      {% if not is_employer and ms.status == 'funded' %}
+      <form method="post" action="{% url 'digital:milestone_submit' ms.pk %}" style="flex:1;min-width:240px;">
+        {% csrf_token %}
+        <input class="dd-input" name="submission_note" placeholder="Paste delivery link or summary">
+        <button class="dd-btn">Submit Work</button>
+      </form>
+      {% endif %}
+      {% if is_employer and ms.status == 'in_review' or is_employer and ms.status == 'approved' %}
+      <form method="post" action="{% url 'digital:milestone_approve' ms.pk %}">{% csrf_token %}<button class="dd-btn">Approve & Release Payout</button></form>
+      {% endif %}
+      {% if ms.status == 'funded' or ms.status == 'in_review' %}
+      <form method="post" action="{% url 'digital:milestone_dispute' ms.pk %}" style="display:flex;gap:8px;flex-wrap:wrap;">
+        {% csrf_token %}
+        <input class="dd-input" name="reason" placeholder="Reason for dispute" style="margin:0;width:220px;" required>
+        <button class="dd-btn dd-btn--danger">Open Dispute</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% empty %}
+  <div class="dd-box"><p style="color:var(--text-3);">No milestones added yet.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

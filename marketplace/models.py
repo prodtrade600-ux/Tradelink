@@ -65,6 +65,10 @@ class MarketplaceCategory(models.Model):
     def __str__(self):
         return self.name
 
+    def get_absolute_url(self):
+        from django.urls import reverse
+        return reverse('mktplace:category_detail', kwargs={'slug': self.slug})
+
 
 # ──────────────────────────────────────────────────────────────────────────────
 #  2.  PRODUCT
@@ -125,6 +129,7 @@ class Product(models.Model):
 
     # ── Content ──────────────────────────────────────────────────────────────
     title        = models.CharField(max_length=200)
+    slug         = models.SlugField(max_length=240, unique=True, blank=True, null=True)
     description  = models.TextField(
         help_text='Describe the item, its condition, age, brand, and any defects.',
     )
@@ -177,6 +182,15 @@ class Product(models.Model):
         default=1,
         help_text='Quantity available. Set to 1 for single items.',
     )
+    is_featured  = models.BooleanField(
+        default=False,
+        db_index=True,
+        help_text='Promoted listings appear first in marketplace search.',
+    )
+    featured_until = models.DateTimeField(
+        null=True, blank=True,
+        help_text='Expiry timestamp for active self-serve featured boost.',
+    )
 
     # ── Sentence-Transformer Embedding ───────────────────────────────────────
     # Computed from: "{category} {condition}. {title}. {description}"
@@ -223,6 +237,20 @@ class Product(models.Model):
     def __str__(self):
         return f'{self.title} — ₦{self.price} [{self.condition}]'
 
+    def save(self, *args, **kwargs):
+        if not self.slug and self.title:
+            from core.utils import generate_unique_slug
+            self.slug = generate_unique_slug(self, self.title, max_length=240, include_short_id=True)
+            if kwargs.get('update_fields') is not None:
+                kwargs['update_fields'] = list(set(kwargs['update_fields']) | {'slug'})
+        super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        from django.urls import reverse
+        if self.slug:
+            return reverse('mktplace:product_detail_slug', kwargs={'slug': self.slug})
+        return reverse('mktplace:product_detail', kwargs={'pk': self.pk})
+
     def get_embedding_text(self) -> str:
         """
         Build the text input for the sentence-transformer.
@@ -241,9 +269,14 @@ class Product(models.Model):
 
     @property
     def seller_amount(self) -> Decimal:
-        """Amount seller receives after platform fee deduction."""
-        fee = self.price * (self.platform_fee_pct / Decimal('100'))
-        return self.price - fee
+        """Amount seller receives after tiered/capped platform fee deduction."""
+        from .fees import calculate_marketplace_fee
+        return calculate_marketplace_fee(self.price)['seller_payout']
+
+    @property
+    def fee_breakdown(self) -> dict:
+        from .fees import calculate_marketplace_fee
+        return calculate_marketplace_fee(self.price)
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -388,6 +421,10 @@ class Order(models.Model):
     )
 
     # ── Financials ────────────────────────────────────────────────────────────
+    class FulfillmentMethod(models.TextChoices):
+        PICKUP   = 'pickup',   'Pickup / Meetup'
+        DELIVERY = 'delivery', 'Managed Delivery'
+
     agreed_price          = models.DecimalField(
         max_digits=12, decimal_places=2,
         help_text='Final agreed price in NGN (listed price or accepted offer).',
@@ -397,11 +434,28 @@ class Order(models.Model):
     )
     platform_fee_amount   = models.DecimalField(
         max_digits=12, decimal_places=2, null=True, blank=True,
-        help_text='Computed on completion: agreed_price × platform_fee_pct / 100',
+        help_text='Computed via tiered/capped fee schedule from agreed_price.',
     )
     seller_payout_amount  = models.DecimalField(
         max_digits=12, decimal_places=2, null=True, blank=True,
         help_text='agreed_price - platform_fee_amount. Transferred to seller on completion.',
+    )
+    fulfillment_method    = models.CharField(
+        max_length=20,
+        choices=FulfillmentMethod.choices,
+        default=FulfillmentMethod.PICKUP,
+    )
+    delivery_fee_ngn      = models.DecimalField(
+        max_digits=10, decimal_places=2, default=Decimal('0.00'),
+        help_text='Optional delivery fee paid by buyer at checkout.',
+    )
+    inspection_requested  = models.BooleanField(
+        default=False,
+        help_text='Buyer opted in for paid physical equipment inspection.',
+    )
+    inspection_fee_ngn    = models.DecimalField(
+        max_digits=10, decimal_places=2, default=Decimal('0.00'),
+        help_text='Optional inspection add-on fee paid by buyer at checkout.',
     )
 
     # ── Paystack References ───────────────────────────────────────────────────
@@ -438,11 +492,22 @@ class Order(models.Model):
     def __str__(self):
         return f'Order #{str(self.pk)[:8]} — {self.product.title} ₦{self.agreed_price}'
 
+    @property
+    def total_payable_amount(self) -> Decimal:
+        """Total charged to buyer at checkout (item + optional delivery & inspection)."""
+        return (
+            Decimal(str(self.agreed_price or 0))
+            + Decimal(str(self.delivery_fee_ngn or 0))
+            + Decimal(str(self.inspection_fee_ngn or 0))
+        ).quantize(Decimal('0.01'))
+
     def compute_financials(self):
-        """Compute and save fee/payout amounts."""
-        fee = self.agreed_price * (self.platform_fee_pct / Decimal('100'))
-        self.platform_fee_amount  = fee.quantize(Decimal('0.01'))
-        self.seller_payout_amount = (self.agreed_price - fee).quantize(Decimal('0.01'))
+        """Compute and save tiered/capped fee & seller payout amounts."""
+        from .fees import calculate_marketplace_fee
+        breakdown = calculate_marketplace_fee(self.agreed_price)
+        self.platform_fee_pct     = breakdown['effective_pct']
+        self.platform_fee_amount  = breakdown['platform_fee']
+        self.seller_payout_amount = breakdown['seller_payout']
 
 
 # ──────────────────────────────────────────────────────────────────────────────

@@ -213,6 +213,11 @@ class Post(models.Model):
     is_featured  = models.BooleanField(default=False, db_index=True)
     allow_comments = models.BooleanField(default=True)
 
+    # ── Sponsorship / Affiliate Monetization ────────────────────────────────
+    is_sponsored = models.BooleanField(default=False, db_index=True)
+    sponsor_name = models.CharField(max_length=120, blank=True)
+    sponsor_url  = models.URLField(blank=True)
+
     class Meta:
         verbose_name        = 'Post'
         verbose_name_plural = 'Posts'

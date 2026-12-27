@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Browse Jobs — TradeLink NG{% endblock %}
+{% block meta_description %}Browse verified skilled trade and technician jobs across Nigeria on TradeLink NG. Filter by trade category, state, salary, and job type.{% endblock %}
+{% block meta_robots %}{% if is_search_filtered %}noindex,follow{% else %}index,follow{% endif %}{% endblock %}
 {% block nav_jobs %}active{% endblock %}
 
 {% block extra_head %}
@@ -390,7 +392,7 @@
     border: 1px solid var(--border-subtle);
   }
   .page-btn:hover  { background: var(--surface-2); border-color: var(--border-strong); color: var(--text-1); }
-  .page-btn.active { background: linear-gradient(135deg,var(--amber),var(--orange)); color: #0C0A08; border-color: transparent; }
+  .page-btn.active { background: linear-gradient(135deg,var(--amber),var(--orange)); color: #090B10; border-color: transparent; }
   .page-btn.disabled { opacity: 0.35; pointer-events: none; }
 
   /* ===== EMPTY STATE ===== */

@@ -1,5 +1,9 @@
 {% extends "base.html" %}
 {% block title %}{{ job.title }} — {{ job.employer }} — TradeLink NG{% endblock %}
+{% block meta_description %}{{ job.title }} at {{ job.employer.company_name|default:job.employer }} in {{ job.get_state_display }}, Nigeria. {{ job.description|striptags|truncatechars:140 }}{% endblock %}
+{% block og_title %}{{ job.title }} — {{ job.employer }} | TradeLink NG{% endblock %}
+{% block og_description %}{{ job.description|striptags|truncatechars:180 }}{% endblock %}
+{% block og_image %}{% if job.image %}{{ request.scheme }}://{{ request.get_host }}{{ job.image.url }}{% elif job.employer.logo %}{{ request.scheme }}://{{ request.get_host }}{{ job.employer.logo.url }}{% else %}{{ block.super }}{% endif %}{% endblock %}
 {% block nav_jobs %}active{% endblock %}
 
 {% block extra_head %}
@@ -233,7 +237,7 @@
   font-size: 0.6rem; color: var(--text-3); flex-shrink: 0;
 }
 .jd-status-step.done .jd-status-dot { background: var(--emerald); color: #fff; }
-.jd-status-step.active .jd-status-dot { background: var(--amber); color: #0C0A08; }
+.jd-status-step.active .jd-status-dot { background: var(--amber); color: #090B10; }
 .jd-status-step-label {
   font-size: 0.68rem; font-weight: 600; color: var(--text-3);
   text-align: center; white-space: nowrap;
@@ -280,7 +284,7 @@
   background: linear-gradient(135deg, var(--amber-dark), var(--orange));
   display: flex; align-items: center; justify-content: center;
   font-family: 'Fraunces', serif; font-weight: 800; font-size: 0.82rem;
-  color: #0C0A08;
+  color: #090B10;
 }
 .jd-reviewer-name { font-weight: 700; font-size: 0.9rem; margin-bottom: 2px; }
 .jd-review-stars  { color: var(--amber); font-size: 0.8rem; letter-spacing: 1px; }
@@ -340,7 +344,7 @@
 .jd-btn-apply {
   width: 100%; padding: 15px; border: none;
   background: linear-gradient(135deg, var(--amber), var(--orange));
-  color: #0C0A08; font-family: 'Outfit', sans-serif;
+  color: #090B10; font-family: 'Outfit', sans-serif;
   font-size: 1rem; font-weight: 800; letter-spacing: 0.2px;
   border-radius: var(--r-lg); cursor: pointer;
   box-shadow: 0 6px 24px rgba(245,158,11,0.32);
@@ -685,7 +689,7 @@
         {# Employer logo #}
         <div class="jd-employer-logo">
           {% if job.employer.logo %}
-            <img src="{{ job.employer.logo.url }}" alt="{{ job.employer }}">
+            <img src="{{ job.employer.logo.url }}" alt="{{ job.employer }}" width="64" height="64" loading="lazy" decoding="async">
           {% else %}
             <i class="fas fa-building" style="color:var(--text-3);"></i>
           {% endif %}
@@ -883,6 +887,11 @@
 
           {# Description #}
           <div class="fade-up">
+            {% if job.image %}
+              <div style="margin-bottom:22px;border-radius:var(--r-xl);overflow:hidden;border:1px solid var(--border-subtle);background:var(--bg-card);">
+                <img src="{{ job.image.url }}" alt="{{ job.title }}" loading="eager" fetchpriority="high" decoding="async" style="width:100%;max-height:420px;object-fit:cover;display:block;">
+              </div>
+            {% endif %}
             <div class="jd-section-head">
               <i class="fas fa-file-lines"></i>
               Job Description
@@ -997,7 +1006,7 @@
               <a href="{% url 'marketplace:job_detail' pk=sj.pk %}" class="jd-similar-item">
                 <div class="jd-similar-logo">
                   {% if sj.employer.logo %}
-                    <img src="{{ sj.employer.logo.url }}" alt="{{ sj.employer }}">
+                    <img src="{{ sj.employer.logo.url }}" alt="{{ sj.employer }}" width="40" height="40" loading="lazy" decoding="async">
                   {% else %}
                     <i class="fas fa-building" style="color:var(--text-3);font-size:0.9rem;"></i>
                   {% endif %}
@@ -1186,7 +1195,7 @@
                class="jd-employer-mini">
               <div class="jd-employer-mini-logo">
                 {% if job.employer.logo %}
-                  <img src="{{ job.employer.logo.url }}" alt="{{ job.employer }}">
+                  <img src="{{ job.employer.logo.url }}" alt="{{ job.employer }}" width="44" height="44" loading="lazy" decoding="async">
                 {% else %}
                   <i class="fas fa-building" style="color:var(--amber);"></i>
                 {% endif %}

@@ -1,0 +1,64 @@
+{% extends "emails/_base_email.html" %}
+
+{% block email_title %}Your Weekly Digest — TradeLink NG{% endblock %}
+
+{% block email_banner %}
+<tr>
+  <td style="background-color:#1e3a5f;padding:0 36px 28px;text-align:center;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:linear-gradient(135deg,#1e4d8c 0%,#1e3a5f 100%);border-radius:10px;">
+      <tr>
+        <td style="padding:24px 28px;text-align:center;">
+          <p style="margin:0 0 8px;font-size:12px;font-weight:700;color:#fbbf24;text-transform:uppercase;letter-spacing:0.8px;">
+            Weekly Picks
+          </p>
+          <h1 style="margin:0;font-size:21px;font-weight:700;color:#ffffff;line-height:1.35;">
+            {{ heading }}
+          </h1>
+        </td>
+      </tr>
+    </table>
+  </td>
+</tr>
+{% endblock %}
+
+{% block email_body %}
+<p style="margin:0 0 14px;">Hi {{ user_name }},</p>
+<p style="margin:0 0 20px;">Here are the latest verified opportunities tailored to your profile this week:</p>
+
+{% for item in items %}
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:12px;">
+  <tr>
+    <td style="padding:14px 18px;">
+      <a href="{{ item.url }}" style="font-size:15px;font-weight:700;color:#1e3a5f;text-decoration:none;display:block;margin-bottom:4px;">
+        {{ item.title }}
+      </a>
+      <span style="font-size:13px;color:#64748b;">{{ item.meta }}</span>
+    </td>
+  </tr>
+</table>
+{% endfor %}
+
+{% if blog_post %}
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#fffbeb;border:1px solid #fde68a;border-radius:10px;margin:18px 0 22px;">
+  <tr>
+    <td style="padding:14px 18px;">
+      <p style="margin:0 0 4px;font-size:11px;font-weight:700;color:#92400e;text-transform:uppercase;">Featured Career Guide</p>
+      <a href="{{ blog_post.url }}" style="font-size:15px;font-weight:700;color:#1e3a5f;text-decoration:none;">{{ blog_post.title }} &rarr;</a>
+      {% if blog_post.excerpt %}
+        <p style="margin:6px 0 0;font-size:13px;color:#78350f;">{{ blog_post.excerpt }}</p>
+      {% endif %}
+    </td>
+  </tr>
+</table>
+{% endif %}
+
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:8px auto 0;">
+  <tr>
+    <td style="background-color:#f59e0b;border-radius:8px;">
+      <a href="{{ browse_url }}" style="display:inline-block;padding:12px 24px;font-size:14px;font-weight:700;color:#1e3a5f;text-decoration:none;">
+        Explore All Openings &rarr;
+      </a>
+    </td>
+  </tr>
+</table>
+{% endblock %}

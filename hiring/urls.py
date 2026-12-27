@@ -36,6 +36,9 @@ from .views import (
     HiringOutboxView,
     UpdateHiringStatusView,
     HiringPipelineView,
+    # Employer — subscriptions
+    SubscriptionPricingView,
+    SubscribePlanView,
 )
 
 app_name = 'hiring'
@@ -155,5 +158,17 @@ urlpatterns = [
         'pipeline/',
         HiringPipelineView.as_view(),
         name='pipeline',
+    ),
+
+    # ── Employer: Subscription Pricing & Checkout ────────────────────────────
+    path(
+        'pricing/',
+        SubscriptionPricingView.as_view(),
+        name='pricing',
+    ),
+    path(
+        'subscribe/<int:plan_id>/',
+        SubscribePlanView.as_view(),
+        name='subscribe_plan',
     ),
 ]

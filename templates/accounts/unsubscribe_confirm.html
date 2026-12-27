@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Unsubscribe — TradeLink NG{% endblock %}
+{% block meta_robots %}noindex,nofollow{% endblock %}
+
+{% block content %}
+<section style="padding: calc(var(--nav-h) + 56px) 0 80px;">
+  <div class="container" style="max-width: 560px;">
+    <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 32px; text-align: center;">
+      {% if not valid %}
+        <h1 style="margin: 0 0 10px; font-size: 1.5rem;">Invalid or Expired Link</h1>
+        <p style="color: var(--text-2); margin: 0 0 20px;">
+          This unsubscribe link is no longer valid. Sign in to manage your email preferences directly.
+        </p>
+        <a href="{% url 'email_preferences' %}" class="btn btn-primary">Open Email Preferences</a>
+      {% elif resubscribed %}
+        <h1 style="margin: 0 0 10px; font-size: 1.5rem;">Subscribed Again</h1>
+        <p style="color: var(--text-2); margin: 0 0 20px;">
+          You have re-enabled TradeLink NG engagement emails.
+        </p>
+        <a href="{% url 'home' %}" class="btn btn-primary">Return Home</a>
+      {% else %}
+        <h1 style="margin: 0 0 10px; font-size: 1.5rem;">You Have Been Unsubscribed</h1>
+        <p style="color: var(--text-2); margin: 0 0 22px;">
+          {% if category == 'all' %}
+            All automated engagement and digest emails have been turned off for your account.
+          {% else %}
+            Emails for <strong>{{ category }}</strong> have been turned off.
+          {% endif %}
+        </p>
+        <form method="post" action="{% url 'email_unsubscribe' token=token %}" style="display:inline-block;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="resubscribe">
+          <button type="submit" class="btn btn-ghost">Changed your mind? Re-subscribe</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

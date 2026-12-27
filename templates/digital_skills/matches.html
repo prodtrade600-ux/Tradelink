@@ -1,0 +1,663 @@
+{% extends "base.html" %}
+{% load static humanize %}
+
+{% block title %}My AI Job Matches — Digital Skills — TradeLink NG{% endblock %}
+{% block nav_jobs %}active{% endblock %}
+
+{% block extra_head %}
+<style>
+/* ═══════════════════════════════════════════════════════════════════════════
+   DIGITAL WORKER AI MATCHES — TradeLink NG
+   Electric Indigo (#4F46E5) + Cyan (#06B6D4) + Emerald (#10B981) Palette
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root {
+  --dm-indigo:       #4F46E5;
+  --dm-indigo-hover: #4338CA;
+  --dm-indigo-soft:  rgba(79, 70, 229, 0.10);
+  --dm-indigo-line:  rgba(79, 70, 229, 0.24);
+  --dm-cyan:         #06B6D4;
+  --dm-cyan-soft:    rgba(6, 182, 212, 0.10);
+  --dm-emerald:      #10B981;
+  --dm-amber:        #F59E0B;
+}
+
+.dm-page { padding-top: var(--nav-h); position: relative; z-index: 1; }
+
+/* Breadcrumb */
+.dm-crumb {
+  padding: 18px 0;
+  background: var(--bg-raised);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.dm-crumb-inner {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 0.82rem; color: var(--text-3); flex-wrap: wrap;
+}
+.dm-crumb a { color: var(--text-3); text-decoration: none; transition: color .15s; }
+.dm-crumb a:hover { color: var(--dm-indigo); }
+
+/* Hero */
+.dm-hero {
+  padding: 46px 0 42px;
+  background: linear-gradient(
+    160deg,
+    rgba(79, 70, 229, 0.08) 0%,
+    rgba(6, 182, 212, 0.05) 45%,
+    transparent 100%
+  );
+  border-bottom: 1px solid var(--border-subtle);
+  position: relative;
+  overflow: hidden;
+}
+.dm-hero-inner {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 28px;
+  align-items: start;
+}
+
+.dm-worker-strip {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.dm-worker-avatar {
+  width: 54px; height: 54px; border-radius: 15px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--dm-indigo), var(--dm-cyan));
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Fraunces', serif; font-weight: 800; font-size: 1.15rem;
+  color: #FFFFFF; overflow: hidden;
+}
+.dm-worker-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.dm-worker-name { font-family: 'Fraunces', serif; font-size: 1rem; font-weight: 700; color: var(--text-1); }
+.dm-worker-meta { font-size: 0.82rem; color: var(--text-3); margin-top: 2px; }
+
+.dm-ai-pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 15px 6px 10px;
+  background: var(--dm-indigo-soft); border: 1px solid var(--dm-indigo-line);
+  border-radius: var(--r-pill); font-size: 0.8rem; font-weight: 700;
+  color: var(--dm-indigo); margin-bottom: 14px;
+}
+.dm-ai-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--dm-emerald); flex-shrink: 0;
+  animation: pulseDot 2s ease-in-out infinite;
+}
+.dm-ai-pill.offline {
+  background: var(--surface-1); border-color: var(--border-subtle); color: var(--text-3);
+}
+.dm-ai-pill.offline .dm-ai-dot { background: var(--text-3); animation: none; }
+
+.dm-formula {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px;
+}
+.dm-formula-item {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 0.75rem; color: var(--text-3); font-weight: 600;
+}
+.dm-formula-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.dm-formula-sep { color: var(--text-3); font-size: 0.7rem; }
+
+/* Profile completion ring card */
+.dm-profile-ring {
+  text-align: center; padding: 20px 24px;
+  background: var(--bg-card); border: 1px solid var(--border-subtle);
+  border-radius: var(--r-xl); min-width: 145px; flex-shrink: 0;
+}
+.dm-profile-pct {
+  font-family: 'Fraunces', serif; font-size: 2.1rem; font-weight: 900; line-height: 1;
+  background: linear-gradient(135deg, var(--dm-indigo), var(--dm-cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.dm-profile-lbl {
+  font-size: 0.68rem; font-weight: 700; color: var(--text-3);
+  text-transform: uppercase; letter-spacing: 1.5px; margin-top: 4px; display: block;
+}
+.dm-profile-bar {
+  margin-top: 8px; height: 5px;
+  background: var(--border-subtle); border-radius: 4px; overflow: hidden;
+}
+.dm-profile-bar-fill {
+  height: 100%; border-radius: 4px;
+  background: linear-gradient(90deg, var(--dm-indigo), var(--dm-cyan));
+}
+
+/* Body */
+.dm-body { padding: 40px 0 80px; }
+.dm-layout {
+  display: grid;
+  grid-template-columns: 1fr 290px;
+  gap: 32px;
+  align-items: start;
+}
+
+/* Match card */
+.dm-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+  margin-bottom: 16px;
+}
+.dm-card:hover {
+  border-color: var(--dm-indigo-line);
+  transform: translateY(-2px);
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
+}
+
+.dm-card-header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 20px 22px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.dm-emp-logo {
+  width: 50px; height: 50px; border-radius: 13px; flex-shrink: 0;
+  background: var(--dm-indigo-soft); border: 1px solid var(--dm-indigo-line);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.15rem; color: var(--dm-indigo); overflow: hidden;
+}
+.dm-emp-logo img { width: 100%; height: 100%; object-fit: cover; }
+
+.dm-card-title-block { min-width: 0; }
+.dm-card-title {
+  font-family: 'Fraunces', serif;
+  font-size: 1.05rem; font-weight: 800; line-height: 1.3;
+  color: var(--text-1); margin-bottom: 4px; text-decoration: none; display: block;
+}
+.dm-card-title:hover { color: var(--dm-indigo); }
+.dm-card-emp {
+  font-size: 0.82rem; color: var(--text-3);
+  margin-bottom: 8px; display: flex; align-items: center; gap: 6px;
+}
+.dm-card-meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.dm-meta-item { display: flex; align-items: center; gap: 4px; font-size: 0.78rem; color: var(--text-3); }
+
+/* Score column */
+.dm-score-col {
+  text-align: center; flex-shrink: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+}
+.dm-score-num {
+  font-family: 'Fraunces', serif; font-size: 1.9rem; font-weight: 900; line-height: 1;
+  background: linear-gradient(135deg, var(--dm-indigo), var(--dm-cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.dm-score-pct {
+  font-size: 0.68rem; font-weight: 700; color: var(--text-3);
+  text-transform: uppercase; letter-spacing: 1px;
+}
+.dm-score-tier {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 9px; border-radius: var(--r-pill);
+  font-size: 0.68rem; font-weight: 700; margin-top: 2px;
+}
+.dm-tier-excellent { background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.24); color: var(--dm-emerald); }
+.dm-tier-strong    { background: var(--dm-indigo-soft); border: 1px solid var(--dm-indigo-line); color: var(--dm-indigo); }
+.dm-tier-good      { background: var(--dm-cyan-soft); border: 1px solid rgba(6, 182, 212, 0.24); color: var(--dm-cyan); }
+
+/* Component bars */
+.dm-card-bars {
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.dm-bars-title {
+  font-size: 0.7rem; font-weight: 700; color: var(--text-3);
+  text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 10px;
+  display: flex; align-items: center; gap: 6px;
+}
+.dm-bars-title i { color: var(--dm-indigo); }
+.dm-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; }
+.dm-bar-row:last-child { margin-bottom: 0; }
+.dm-bar-label { font-size: 0.73rem; font-weight: 600; color: var(--text-3); width: 84px; flex-shrink: 0; }
+.dm-bar-track {
+  flex: 1; height: 6px; background: var(--surface-1);
+  border-radius: 4px; overflow: hidden;
+}
+.dm-bar-fill {
+  height: 100%; border-radius: 4px; width: 0%;
+  transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.dm-fill-text     { background: linear-gradient(90deg, var(--dm-indigo), var(--dm-cyan)); }
+.dm-fill-skill    { background: #8B5CF6; }
+.dm-fill-location { background: var(--dm-emerald); }
+.dm-fill-exp      { background: var(--dm-amber); }
+.dm-bar-pct { font-size: 0.72rem; font-weight: 700; color: var(--text-2); width: 36px; text-align: right; flex-shrink: 0; }
+
+/* Card footer */
+.dm-card-footer {
+  padding: 14px 22px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.dm-pay { font-family: 'Fraunces', serif; font-size: 1rem; font-weight: 800; color: var(--dm-emerald); }
+.dm-tags { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+.dm-tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; background: var(--surface-1);
+  border: 1px solid var(--border-subtle); border-radius: var(--r-pill);
+  font-size: 0.72rem; font-weight: 600; color: var(--text-2);
+}
+.dm-tag.ext { background: var(--dm-cyan-soft); border-color: rgba(6, 182, 212, 0.25); color: var(--dm-cyan); }
+
+/* Sidebar */
+.dm-sidebar { display: flex; flex-direction: column; gap: 16px; }
+.dm-sidebar-card {
+  background: var(--bg-card); border: 1px solid var(--border-subtle);
+  border-radius: var(--r-xl); padding: 20px;
+}
+.dm-sidebar-title {
+  font-family: 'Fraunces', serif; font-size: 0.96rem; font-weight: 800;
+  margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border-subtle);
+  display: flex; align-items: center; gap: 8px; color: var(--text-1);
+}
+.dm-sidebar-title i { color: var(--dm-indigo); }
+.dm-legend-row { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; font-size: 0.78rem; }
+.dm-legend-row:last-child { margin-bottom: 0; }
+.dm-legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+.dm-legend-name { color: var(--text-2); flex: 1; }
+.dm-legend-weight { font-weight: 700; color: var(--text-3); }
+
+.dm-tip-row {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 9px 0; border-bottom: 1px solid var(--border-subtle);
+}
+.dm-tip-row:last-child { border-bottom: none; }
+.dm-tip-icon {
+  width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 0.78rem;
+}
+.dm-tip-done .dm-tip-icon { background: rgba(16, 185, 129, 0.12); color: var(--dm-emerald); }
+.dm-tip-todo .dm-tip-icon { background: var(--dm-indigo-soft); color: var(--dm-indigo); }
+.dm-tip-text { font-size: 0.78rem; color: var(--text-2); line-height: 1.45; }
+.dm-tip-done .dm-tip-text { color: var(--text-3); text-decoration: line-through; }
+
+.dm-action-link {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: var(--r-md);
+  text-decoration: none; color: var(--text-2);
+  font-size: 0.84rem; font-weight: 600; transition: all .15s;
+}
+.dm-action-link:hover { background: var(--surface-1); color: var(--text-1); }
+.dm-action-link i { color: var(--dm-indigo); width: 16px; text-align: center; }
+
+/* States */
+.dm-empty-box {
+  background: var(--bg-card); border: 1px solid var(--border-subtle);
+  border-radius: var(--r-xl); padding: 56px 24px; text-align: center;
+}
+.dm-empty-icon {
+  width: 72px; height: 72px; border-radius: 20px; margin: 0 auto 18px;
+  background: var(--dm-indigo-soft); border: 1px solid var(--dm-indigo-line);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.8rem; color: var(--dm-indigo);
+}
+
+/* Pagination */
+.dm-pager { display: flex; gap: 6px; justify-content: center; margin-top: 28px; flex-wrap: wrap; }
+.dm-pager a, .dm-pager span {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 38px; height: 38px; padding: 0 12px;
+  border-radius: var(--r-md); font-size: 0.85rem; font-weight: 600;
+  text-decoration: none; border: 1px solid var(--border-subtle); color: var(--text-2);
+}
+.dm-pager a:hover { background: var(--surface-1); color: var(--dm-indigo); }
+.dm-pager .current { background: var(--dm-indigo); border-color: var(--dm-indigo); color: #FFFFFF; }
+
+@media (max-width: 1024px) {
+  .dm-layout { grid-template-columns: 1fr; }
+  .dm-sidebar { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+}
+@media (max-width: 768px) {
+  .dm-hero-inner { grid-template-columns: 1fr; }
+  .dm-profile-ring { display: none; }
+  .dm-card-header { grid-template-columns: auto 1fr; }
+  .dm-score-col { grid-column: 1 / -1; flex-direction: row; gap: 10px; justify-content: flex-start; }
+}
+@media (max-width: 560px) {
+  .dm-sidebar { grid-template-columns: 1fr; }
+  .dm-card-footer { flex-direction: column; align-items: flex-start; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dm-page">
+
+  {# Breadcrumb #}
+  <div class="dm-crumb">
+    <div class="container">
+      <div class="dm-crumb-inner">
+        <a href="{% url 'digital:dashboard' %}"><i class="fas fa-th-large"></i> Digital Dashboard</a>
+        <i class="fas fa-chevron-right" style="font-size:0.65rem;"></i>
+        <span style="color:var(--dm-indigo);font-weight:700;">AI Job Matches</span>
+      </div>
+    </div>
+  </div>
+
+  {# Hero #}
+  <div class="dm-hero">
+    <div class="container">
+      <div class="dm-hero-inner">
+        <div>
+          <div class="dm-worker-strip">
+            <div class="dm-worker-avatar">
+              {% if request.user.image %}
+                <img src="{{ request.user.image.url }}" alt="{{ request.user.username }}">
+              {% else %}
+                {{ request.user.get_full_name|default:request.user.username|slice:":2"|upper }}
+              {% endif %}
+            </div>
+            <div>
+              <div class="dm-worker-name">{{ request.user.get_full_name|default:request.user.username }}</div>
+              <div class="dm-worker-meta">
+                {% if worker.primary_category %}{{ worker.primary_category.name }}{% endif %}
+                {% if worker.state %} · {{ worker.get_state_display }}{% endif %}
+                {% if worker.experience_level %} · {{ worker.get_experience_level_display }}{% endif %}
+              </div>
+            </div>
+          </div>
+
+          <div class="dm-ai-pill {% if not ai_ready %}offline{% endif %}">
+            <span class="dm-ai-dot"></span>
+            {% if ai_ready %}
+              Digital Hybrid AI Engine · Active
+            {% else %}
+              AI Engine · Setting up…
+            {% endif %}
+          </div>
+
+          <h1 style="font-family:'Fraunces',serif;font-size:clamp(1.6rem,3.5vw,2.4rem);font-weight:900;letter-spacing:-0.8px;line-height:1.12;margin-bottom:10px;color:var(--text-1);">
+            Your <span style="color:var(--dm-indigo);">AI Job Matches</span>
+          </h1>
+          <p style="color:var(--text-2);font-size:0.94rem;max-width:560px;line-height:1.7;margin-bottom:16px;">
+            Digital gigs ranked by hybrid AI match score — combining semantic bio/skill similarity,
+            category &amp; sub-skill overlap, work mode fit, experience level, and trust signals.
+          </p>
+
+          <div class="dm-formula">
+            <span style="font-size:0.72rem;color:var(--text-3);font-weight:700;text-transform:uppercase;letter-spacing:1px;">Score =</span>
+            <div class="dm-formula-item"><span class="dm-formula-dot" style="background:var(--dm-indigo);"></span> Semantic AI 50%</div>
+            <span class="dm-formula-sep">+</span>
+            <div class="dm-formula-item"><span class="dm-formula-dot" style="background:#8B5CF6;"></span> Category &amp; Skills 15%</div>
+            <span class="dm-formula-sep">+</span>
+            <div class="dm-formula-item"><span class="dm-formula-dot" style="background:var(--dm-emerald);"></span> Work / Location 15%</div>
+            <span class="dm-formula-sep">+</span>
+            <div class="dm-formula-item"><span class="dm-formula-dot" style="background:var(--dm-amber);"></span> Experience 10%</div>
+            <span class="dm-formula-sep">+</span>
+            <div class="dm-formula-item"><span class="dm-formula-dot" style="background:var(--dm-cyan);"></span> Rating &amp; Verified 10%</div>
+          </div>
+        </div>
+
+        <div class="dm-profile-ring">
+          <div class="dm-profile-pct">{{ worker.profile_completion }}%</div>
+          <span class="dm-profile-lbl">Profile</span>
+          <div class="dm-profile-bar">
+            <div class="dm-profile-bar-fill" style="width:{{ worker.profile_completion }}%;"></div>
+          </div>
+          {% if worker.profile_completion < 85 %}
+            <a href="{% url 'digital:profile_edit' %}" style="display:block;margin-top:10px;font-size:0.74rem;color:var(--dm-indigo);text-decoration:none;font-weight:700;">
+              Improve profile →
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# Body #}
+  <section class="dm-body">
+    <div class="container">
+
+      {% if not ai_ready %}
+        <div class="dm-empty-box">
+          <div class="dm-empty-icon"><i class="fas fa-brain"></i></div>
+          <h3 style="font-family:'Fraunces',serif;font-size:1.35rem;font-weight:800;margin-bottom:8px;color:var(--text-1);">Your AI profile is being built</h3>
+          <p style="color:var(--text-2);font-size:0.92rem;max-width:480px;margin:0 auto 24px;line-height:1.7;">
+            Our sentence-transformer model encodes your headline, bio, category, and sub-skills into a 768-dimensional vector.
+            Save your profile to trigger matching immediately.
+          </p>
+          <a href="{% url 'digital:profile_edit' %}" class="btn btn-primary">
+            <i class="fas fa-user-edit"></i> Complete Digital Profile
+          </a>
+        </div>
+
+      {% elif matches.object_list %}
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:22px;">
+          <div style="font-size:0.88rem;color:var(--text-3);">
+            Showing <strong style="color:var(--text-1);">{{ matches.start_index }}–{{ matches.end_index }}</strong>
+            of <strong style="color:var(--text-1);">{{ matches.paginator.count }}</strong> matches above {{ ai_min_pct|default:60 }}%
+          </div>
+          <div style="font-size:0.78rem;color:var(--text-3);">
+            <i class="fas fa-sync-alt" style="color:var(--dm-indigo);margin-right:4px;"></i>
+            Automatically updated whenever you edit your profile or new gigs go live
+          </div>
+        </div>
+
+        <div class="dm-layout">
+          {# Match cards column #}
+          <div>
+            {% for match in matches %}
+              <div class="dm-card">
+                <div class="dm-card-header">
+                  <div class="dm-emp-logo">
+                    {% if match.gig.employer.logo %}
+                      <img src="{{ match.gig.employer.logo.url }}" alt="{{ match.gig.employer }}">
+                    {% else %}
+                      <i class="{% if match.gig.category.icon_class %}{{ match.gig.category.icon_class }}{% else %}fas fa-laptop-code{% endif %}"></i>
+                    {% endif %}
+                  </div>
+
+                  <div class="dm-card-title-block">
+                    <a href="{% url 'digital:gig_detail' match.gig.pk %}" class="dm-card-title">{{ match.gig.title }}</a>
+                    <div class="dm-card-emp">
+                      <i class="fas fa-building" style="font-size:0.72rem;"></i>
+                      {{ match.gig.employer.company_name|default:match.gig.employer.user.username }}
+                      {% if match.gig.employer.is_verified %}
+                        <i class="fas fa-check-circle" style="color:var(--dm-emerald);font-size:0.72rem;"></i>
+                      {% endif %}
+                    </div>
+                    <div class="dm-card-meta">
+                      {% if match.from_cv_ocr %}
+                        <span class="dm-meta-item" style="color:var(--dm-emerald);font-weight:700;"><i class="fas fa-file-alt"></i> CV OCR</span>
+                      {% endif %}
+                      {% if match.gig.category %}
+                        <span class="dm-meta-item"><i class="fas fa-tag"></i> {{ match.gig.category.name }}</span>
+                      {% endif %}
+                      <span class="dm-meta-item"><i class="fas fa-laptop-house"></i> {{ match.gig.get_work_type_display }}</span>
+                      {% if match.gig.state %}
+                        <span class="dm-meta-item"><i class="fas fa-map-marker-alt"></i> {{ match.gig.get_state_display }}</span>
+                      {% endif %}
+                      {% if not match.gig.is_external %}
+                        <span class="dm-meta-item"><i class="fas fa-users"></i> {{ match.gig.applications_count }} applied</span>
+                      {% endif %}
+                    </div>
+                  </div>
+
+                  <div class="dm-score-col">
+                    <div class="dm-score-num">{{ match.score_pct }}%</div>
+                    <div class="dm-score-pct">AI Match</div>
+                    {% if match.score >= 0.80 %}
+                      <span class="dm-score-tier dm-tier-excellent"><i class="fas fa-fire"></i> Excellent</span>
+                    {% elif match.score >= 0.70 %}
+                      <span class="dm-score-tier dm-tier-strong"><i class="fas fa-star"></i> Strong</span>
+                    {% else %}
+                      <span class="dm-score-tier dm-tier-good">Good Fit</span>
+                    {% endif %}
+                  </div>
+                </div>
+
+                {# Breakdown bars #}
+                {% if match.text_score is not None %}
+                <div class="dm-card-bars">
+                  <div class="dm-bars-title"><i class="fas fa-chart-bar"></i> Score Breakdown</div>
+
+                  <div class="dm-bar-row">
+                    <span class="dm-bar-label">AI Relevance</span>
+                    <div class="dm-bar-track">
+                      <div class="dm-bar-fill dm-fill-text" data-target="{% widthratio match.text_score 1 100 %}"></div>
+                    </div>
+                    <span class="dm-bar-pct">{% widthratio match.text_score 1 100 %}%</span>
+                  </div>
+
+                  {% if match.skill_score is not None %}
+                  <div class="dm-bar-row">
+                    <span class="dm-bar-label">Skills &amp; Cat.</span>
+                    <div class="dm-bar-track">
+                      <div class="dm-bar-fill dm-fill-skill" data-target="{% widthratio match.skill_score 1 100 %}"></div>
+                    </div>
+                    <span class="dm-bar-pct">{% widthratio match.skill_score 1 100 %}%</span>
+                  </div>
+                  {% endif %}
+
+                  {% if match.location_score is not None %}
+                  <div class="dm-bar-row">
+                    <span class="dm-bar-label">Work / State</span>
+                    <div class="dm-bar-track">
+                      <div class="dm-bar-fill dm-fill-location" data-target="{% widthratio match.location_score 1 100 %}"></div>
+                    </div>
+                    <span class="dm-bar-pct">{% widthratio match.location_score 1 100 %}%</span>
+                  </div>
+                  {% endif %}
+
+                  {% if match.experience_score is not None %}
+                  <div class="dm-bar-row">
+                    <span class="dm-bar-label">Experience</span>
+                    <div class="dm-bar-track">
+                      <div class="dm-bar-fill dm-fill-exp" data-target="{% widthratio match.experience_score 1 100 %}"></div>
+                    </div>
+                    <span class="dm-bar-pct">{% widthratio match.experience_score 1 100 %}%</span>
+                  </div>
+                  {% endif %}
+                </div>
+                {% endif %}
+
+                {# Footer #}
+                <div class="dm-card-footer">
+                  <div>
+                    <div class="dm-pay">{{ match.gig.budget_display }}</div>
+                  </div>
+                  <div class="dm-tags">
+                    {% if match.gig.is_external %}
+                      <span class="dm-tag ext"><i class="fas fa-external-link-alt"></i> External</span>
+                    {% endif %}
+                    {% for ss in match.gig.required_sub_skills.all|slice:":3" %}
+                      <span class="dm-tag">{{ ss.name }}</span>
+                    {% endfor %}
+                  </div>
+                  <a href="{% url 'digital:gig_detail' match.gig.pk %}" class="btn btn-primary btn-sm">
+                    {% if match.gig.is_external %}View &amp; Apply{% else %}View &amp; Propose{% endif %}
+                    <i class="fas fa-arrow-right" style="font-size:0.72rem;"></i>
+                  </a>
+                </div>
+              </div>
+            {% endfor %}
+
+            {% if matches.has_other_pages %}
+              <nav class="dm-pager" aria-label="Match pages">
+                {% if matches.has_previous %}
+                  <a href="?page={{ matches.previous_page_number }}">‹ Prev</a>
+                {% endif %}
+                <span class="current">{{ matches.number }} / {{ matches.paginator.num_pages }}</span>
+                {% if matches.has_next %}
+                  <a href="?page={{ matches.next_page_number }}">Next ›</a>
+                {% endif %}
+              </nav>
+            {% endif %}
+          </div>
+
+          {# Sidebar #}
+          <aside class="dm-sidebar">
+            <div class="dm-sidebar-card">
+              <div class="dm-sidebar-title"><i class="fas fa-sliders-h"></i> How Scoring Works</div>
+              <div class="dm-legend-row">
+                <span class="dm-legend-dot" style="background:var(--dm-indigo);"></span>
+                <span class="dm-legend-name">Semantic Profile &amp; Gig Fit</span>
+                <span class="dm-legend-weight">50%</span>
+              </div>
+              <div class="dm-legend-row">
+                <span class="dm-legend-dot" style="background:#8B5CF6;"></span>
+                <span class="dm-legend-name">Category &amp; Sub-Skills</span>
+                <span class="dm-legend-weight">15%</span>
+              </div>
+              <div class="dm-legend-row">
+                <span class="dm-legend-dot" style="background:var(--dm-emerald);"></span>
+                <span class="dm-legend-name">Remote / Location Match</span>
+                <span class="dm-legend-weight">15%</span>
+              </div>
+              <div class="dm-legend-row">
+                <span class="dm-legend-dot" style="background:var(--dm-amber);"></span>
+                <span class="dm-legend-name">Experience Fit</span>
+                <span class="dm-legend-weight">10%</span>
+              </div>
+              <div class="dm-legend-row">
+                <span class="dm-legend-dot" style="background:var(--dm-cyan);"></span>
+                <span class="dm-legend-name">Reviews &amp; Verification</span>
+                <span class="dm-legend-weight">10%</span>
+              </div>
+            </div>
+
+            <div class="dm-sidebar-card">
+              <div class="dm-sidebar-title"><i class="fas fa-lightbulb"></i> Boost Your Match Scores</div>
+              <div class="dm-tip-row {% if worker.headline %}dm-tip-done{% else %}dm-tip-todo{% endif %}">
+                <div class="dm-tip-icon"><i class="fas {% if worker.headline %}fa-check{% else %}fa-heading{% endif %}"></i></div>
+                <div class="dm-tip-text">Write a clear one-line professional headline</div>
+              </div>
+              <div class="dm-tip-row {% if worker.bio %}dm-tip-done{% else %}dm-tip-todo{% endif %}">
+                <div class="dm-tip-icon"><i class="fas {% if worker.bio %}fa-check{% else %}fa-pen{% endif %}"></i></div>
+                <div class="dm-tip-text">Describe past projects and tools in your bio</div>
+              </div>
+              <div class="dm-tip-row {% if worker.sub_skills.exists %}dm-tip-done{% else %}dm-tip-todo{% endif %}">
+                <div class="dm-tip-icon"><i class="fas {% if worker.sub_skills.exists %}fa-check{% else %}fa-tags{% endif %}"></i></div>
+                <div class="dm-tip-text">Select all matching sub-skills under your category</div>
+              </div>
+              <a href="{% url 'digital:profile_edit' %}" class="btn btn-outline btn-sm" style="width:100%;justify-content:center;margin-top:14px;">
+                <i class="fas fa-user-edit"></i> Edit Profile
+              </a>
+            </div>
+
+            <div class="dm-sidebar-card">
+              <div class="dm-sidebar-title"><i class="fas fa-compass"></i> Quick Navigation</div>
+              <a href="{% url 'digital:cv_upload' %}" class="dm-action-link"><i class="fas fa-file-arrow-up"></i> Upload CV (OCR Match)</a>
+              <a href="{% url 'digital:dashboard' %}" class="dm-action-link"><i class="fas fa-th-large"></i> Digital Dashboard</a>
+              <a href="{% url 'digital:gig_list' %}" class="dm-action-link"><i class="fas fa-search"></i> Browse All Gigs</a>
+              <a href="{% url 'digital:my_applications' %}" class="dm-action-link"><i class="fas fa-file-alt"></i> My Applications</a>
+            </div>
+          </aside>
+        </div>
+
+      {% else %}
+        <div class="dm-empty-box">
+          <div class="dm-empty-icon"><i class="fas fa-search"></i></div>
+          <h3 style="font-family:'Fraunces',serif;font-size:1.35rem;font-weight:800;margin-bottom:8px;color:var(--text-1);">No strong matches above 60% yet</h3>
+          <p style="color:var(--text-2);font-size:0.92rem;max-width:480px;margin:0 auto 24px;line-height:1.7;">
+            Make sure your primary category, sub-skills, headline, and detailed bio are filled in so the AI can accurately match you to relevant gigs.
+          </p>
+          <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+            <a href="{% url 'digital:profile_edit' %}" class="btn btn-primary"><i class="fas fa-user-edit"></i> Update Profile</a>
+            <a href="{% url 'digital:gig_list' %}" class="btn btn-ghost"><i class="fas fa-briefcase"></i> Browse All Gigs</a>
+          </div>
+        </div>
+      {% endif %}
+
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('.dm-bar-fill[data-target]').forEach(function (bar, i) {
+    const target = Math.min(100, Math.max(0, parseFloat(bar.dataset.target) || 0));
+    setTimeout(function () {
+      bar.style.width = target + '%';
+    }, 80 + i * 25);
+  });
+});
+</script>
+{% endblock %}

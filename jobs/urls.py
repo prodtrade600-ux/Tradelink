@@ -22,6 +22,7 @@ from .views import (
     # Public — Trades
     TradeCategoryListView,
     TradeCategoryDetailView,
+    TradeStateLandingView,
 
     # Public — Jobs
     JobListView,
@@ -117,6 +118,11 @@ urlpatterns = [
         'trades/<slug:slug>/',
         TradeCategoryDetailView.as_view(),
         name='trade_detail',
+    ),
+    path(
+        'trades/<slug:trade_slug>/in/<slug:state_slug>/',
+        TradeStateLandingView.as_view(),
+        name='trade_state_landing',
     ),
 
     # ── Job Listings (public) ───────────────────────────────────────────────
@@ -216,6 +222,21 @@ urlpatterns = [
         'jobs/post/',
         JobCreateView.as_view(),
         name='job_create',
+    ),
+    path(
+        'jobs/<slug:slug>/',
+        JobDetailView.as_view(),
+        name='job_detail_slug',
+    ),
+    path(
+        'workers/<slug:slug>/',
+        WorkerProfilePublicView.as_view(),
+        name='worker_profile_slug',
+    ),
+    path(
+        'employers/<slug:slug>/',
+        EmployerProfilePublicView.as_view(),
+        name='employer_profile_slug',
     ),
     path(
         'jobs/<uuid:pk>/edit/',

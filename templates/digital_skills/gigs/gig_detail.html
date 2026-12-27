@@ -2,6 +2,10 @@
 {% load static humanize %}
 
 {% block title %}{{ gig.title }} — Digital Gig{% endblock %}
+{% block meta_description %}{{ gig.title }} — {{ gig.category.name|default:"Digital Gig" }}{% if gig.work_type == 'remote' %} (Remote){% elif gig.state %} in {{ gig.get_state_display }}{% endif %}. {{ gig.description|striptags|truncatechars:140 }}{% endblock %}
+{% block og_title %}{{ gig.title }} — TradeLink NG{% endblock %}
+{% block og_description %}{{ gig.description|striptags|truncatechars:180 }}{% endblock %}
+{% block og_image %}{% if gig.image %}{{ request.scheme }}://{{ request.get_host }}{{ gig.image.url }}{% else %}{{ block.super }}{% endif %}{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -276,6 +280,11 @@
         </div>
 
         <h5 class="gd-section-title">About this Gig</h5>
+        {% if gig.image %}
+          <div style="margin-bottom:16px;border-radius:var(--r-lg);overflow:hidden;border:1px solid var(--border-subtle);">
+            <img src="{{ gig.image.url }}" alt="{{ gig.title }}" loading="eager" fetchpriority="high" decoding="async" style="width:100%;max-height:380px;object-fit:cover;display:block;">
+          </div>
+        {% endif %}
         <div class="gd-description">{{ gig.description }}</div>
 
         {% with subs=gig.required_sub_skills.all %}
@@ -309,7 +318,14 @@
         {% if has_applied %}
           <div class="gd-alert gd-alert-success">
             <i class="fas fa-check-circle"></i>
-            <div>You have already applied to this gig. The employer will review your application.</div>
+            <div>
+              You have already applied to this gig. The employer will review your application.
+              {% if application and application.ai_match_pct and application.ai_match_score >= 0.60 %}
+                <span style="display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:rgba(79,70,229,0.12);color:#4F46E5;font-weight:700;font-size:0.78rem;">
+                  <i class="fas fa-brain"></i> {{ application.ai_match_pct }}% AI Match
+                </span>
+              {% endif %}
+            </div>
           </div>
         {% elif apply_form %}
           <div class="gd-apply-card">
@@ -362,6 +378,39 @@
 
     {# ── Sidebar ─── #}
     <div class="gd-sidebar">
+      {% if ai_match_score %}
+        <div class="gd-side-card" style="display:block;text-align:center;border-color:rgba(79,70,229,0.28);background:linear-gradient(135deg,rgba(79,70,229,0.06),rgba(6,182,212,0.05));">
+          <div style="font-size:0.68rem;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:1.4px;margin-bottom:4px;">Your AI Match</div>
+          <div style="font-family:'Fraunces',serif;font-size:2.2rem;font-weight:900;line-height:1;background:linear-gradient(135deg,#4F46E5,#06B6D4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">
+            {{ ai_match_score }}%
+          </div>
+          <div style="font-size:0.76rem;color:var(--text-2);margin-top:6px;display:flex;align-items:center;justify-content:center;gap:5px;">
+            <i class="fas fa-brain" style="color:#4F46E5;"></i> Hybrid Digital AI Score
+          </div>
+          {% if match_obj %}
+            <div style="display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:10px;font-size:0.7rem;color:var(--text-3);">
+              {% if match_obj.text_score is not None %}<span>Skills {% widthratio match_obj.text_score 1 100 %}%</span>{% endif %}
+              {% if match_obj.location_score is not None %}<span>· Work {% widthratio match_obj.location_score 1 100 %}%</span>{% endif %}
+            </div>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      {% if is_owner %}
+        <div class="gd-side-card" style="display:flex;flex-direction:column;gap:8px;border-color:rgba(79,70,229,0.24);">
+          <div class="gd-detail-title" style="margin-bottom:4px;">Employer Tools</div>
+          <a href="{% url 'digital:gig_matches' gig.pk %}" class="btn btn-primary btn-sm" style="width:100%;justify-content:center;">
+            <i class="fas fa-brain"></i> View AI Worker Matches
+          </a>
+          <a href="{% url 'digital:gig_applicants' gig.pk %}" class="btn btn-outline btn-sm" style="width:100%;justify-content:center;">
+            <i class="fas fa-users"></i> Applicants ({{ gig.applications_count }})
+          </a>
+          <a href="{% url 'digital:gig_edit' gig.pk %}" class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;">
+            <i class="fas fa-pen"></i> Edit Gig
+          </a>
+        </div>
+      {% endif %}
+
       <div class="gd-side-card">
         <div class="gd-detail-title">Gig Details</div>
         <div class="gd-detail-row">

@@ -219,8 +219,90 @@ class TradeCategoryDetailView(DetailView):
             .prefetch_related('skills')
             .order_by('-is_featured', '-profile_completion')[:6]
         )
+        from core.seo import abs_url, breadcrumb_ld, get_base_url
+        base_url = get_base_url(self.request)
+        canonical_url = abs_url(self.object.get_absolute_url(), base_url)
+        ctx['canonical_url'] = canonical_url
+        ctx['structured_data'] = [
+            breadcrumb_ld([
+                ('Home', '/'),
+                ('Trades', '/trades/'),
+                (self.object.name, self.object.get_absolute_url()),
+            ], base_url),
+        ]
+        ctx['top_states'] = NIGERIAN_STATES[:12]
         ctx['unread_count']  = _unread_notification_count(self.request.user)
         return ctx
+
+
+class TradeStateLandingView(View):
+    """
+    GET /trades/<slug:trade_slug>/in/<slug:state_slug>/
+    Programmatic local SEO landing page for verified artisans & active jobs
+    in a specific Nigerian trade and state.
+    """
+    template_name = 'marketplace/trades/state_landing.html'
+
+    def get(self, request, trade_slug, state_slug):
+        from core.seo import abs_url, breadcrumb_ld, get_base_url
+        state_map = dict(NIGERIAN_STATES)
+        if state_slug not in state_map:
+            raise Http404('State not found')
+
+        category = get_object_or_404(TradeCategory, slug=trade_slug, is_active=True)
+        state_name = state_map[state_slug]
+        today = timezone.now().date()
+
+        jobs = list(
+            Job.objects.filter(
+                trade_category=category,
+                state=state_slug,
+                status=Job.Status.ACTIVE,
+            )
+            .filter(Q(deadline__isnull=True) | Q(deadline__gte=today))
+            .select_related('employer', 'trade_category')
+            .prefetch_related('required_skills')
+            .order_by('-created')[:12]
+        )
+        workers = list(
+            WorkerProfile.objects.filter(
+                trade_category=category,
+                state=state_slug,
+            )
+            .select_related('user', 'trade_category')
+            .prefetch_related('skills')
+            .order_by('-is_verified', '-is_featured', '-profile_completion')[:12]
+        )
+
+        is_thin = not jobs and not workers
+        base_url = get_base_url(request)
+        canonical_url = abs_url(request.path, base_url)
+
+        other_states = [
+            (code, label)
+            for code, label in NIGERIAN_STATES
+            if code != state_slug
+        ][:12]
+
+        return render(request, self.template_name, {
+            'category':      category,
+            'state_slug':    state_slug,
+            'state_name':    state_name,
+            'jobs':          jobs,
+            'workers':       workers,
+            'is_thin':       is_thin,
+            'other_states':  other_states,
+            'canonical_url': canonical_url,
+            'structured_data': [
+                breadcrumb_ld([
+                    ('Home', '/'),
+                    ('Trades', '/trades/'),
+                    (category.name, category.get_absolute_url()),
+                    (state_name, request.path),
+                ], base_url),
+            ],
+            'unread_count': _unread_notification_count(request.user),
+        })
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -399,6 +481,8 @@ class JobListView(View):
             'unread_count':  _unread_notification_count(request.user),
             'used_semantic': used_semantic,   # lets template show "AI search" badge
             'search_query':  q or '',
+            'canonical_url': f'{request.scheme}://{request.get_host()}{request.path}',
+            'is_search_filtered': bool(q or state or job_type or pay_type or is_remote),
         })
 
    
@@ -412,19 +496,20 @@ class JobDetailView(View):
     """
     template_name = 'marketplace/jobs/detail.html'
 
-    def get(self, request, pk):
+    def get(self, request, pk=None, slug=None):
+        lookup = {'pk': pk} if pk is not None else {'slug': slug}
         job = get_object_or_404(
             Job.objects.select_related('employer', 'trade_category')
             .prefetch_related('required_skills', 'reviews'),
-            pk=pk,
+            **lookup,
             status__in=[Job.Status.ACTIVE, Job.Status.FILLED],
             deadline__gte=timezone.now().date(),
         )
 
         # Increment view counter once per session
-        session_key = f'viewed_job_{pk}'
+        session_key = f'viewed_job_{job.pk}'
         if not request.session.get(session_key):
-            Job.objects.filter(pk=pk).update(views_count=job.views_count + 1)
+            Job.objects.filter(pk=job.pk).update(views_count=job.views_count + 1)
             request.session[session_key] = True
 
         # ── Slot fill status ─────────────────────────────────────────────────
@@ -454,12 +539,25 @@ class JobDetailView(View):
                 trade_category=job.trade_category,
                 status=Job.Status.ACTIVE,
             )
-            .exclude(pk=pk)
+            .exclude(pk=job.pk)
             .select_related('employer')
             .order_by('-created')[:4]
         )
 
+        from core.seo import abs_url, breadcrumb_ld, get_base_url, job_posting_ld
+        base_url = get_base_url(request)
+        canonical_url = abs_url(job.get_absolute_url(), base_url)
+        crumbs = [('Home', '/'), ('Jobs', '/jobs/')]
+        if job.trade_category:
+            crumbs.append((job.trade_category.name, job.trade_category.get_absolute_url()))
+        crumbs.append((job.title, job.get_absolute_url()))
+
         return render(request, self.template_name, {
+            'canonical_url':   canonical_url,
+            'structured_data': [
+                job_posting_ld(job, canonical_url, base_url),
+                breadcrumb_ld(crumbs, base_url),
+            ],
             'job':             job,
             'form':            JobApplicationForm(),
             'has_applied':     has_applied,
@@ -490,11 +588,12 @@ class WorkerProfilePublicView(View):
     """
     template_name = 'marketplace/workers/profile.html'
 
-    def get(self, request, pk):
+    def get(self, request, pk=None, slug=None):
+        lookup = {'pk': pk} if pk is not None else {'slug': slug}
         worker = get_object_or_404(
             WorkerProfile.objects.select_related('user', 'trade_category')
             .prefetch_related('skills', 'portfolio'),
-            pk=pk,
+            **lookup,
         )
         reviews = (
             Review.objects.filter(
@@ -507,10 +606,28 @@ class WorkerProfilePublicView(View):
         )
         avg_rating = reviews.aggregate(avg=Avg('rating'))['avg']
 
+        from core.seo import abs_url, breadcrumb_ld, get_base_url, worker_profile_ld
+        base_url = get_base_url(request)
+        canonical_url = abs_url(worker.get_absolute_url(), base_url)
+        avg_val = round(avg_rating, 1) if avg_rating else None
+        display_name = worker.user.get_full_name() or worker.user.username
+
         return render(request, self.template_name, {
+            'canonical_url': canonical_url,
+            'structured_data': [
+                worker_profile_ld(
+                    worker, canonical_url, base_url,
+                    avg_rating=avg_val, review_count=reviews.count(),
+                ),
+                breadcrumb_ld([
+                    ('Home', '/'),
+                    ('Trades', '/trades/'),
+                    (display_name, worker.get_absolute_url()),
+                ], base_url),
+            ],
             'worker':       worker,
             'reviews':      reviews,
-            'avg_rating':   round(avg_rating, 1) if avg_rating else None,
+            'avg_rating':   avg_val,
             'unread_count': _unread_notification_count(request.user),
         })
 
@@ -522,10 +639,11 @@ class EmployerProfilePublicView(View):
     """
     template_name = 'marketplace/employers/profile.html'
 
-    def get(self, request, pk):
+    def get(self, request, pk=None, slug=None):
+        lookup = {'pk': pk} if pk is not None else {'slug': slug}
         employer = get_object_or_404(
             EmployerProfile.objects.select_related('user'),
-            pk=pk,
+            **lookup,
         )
         active_jobs = (
             Job.objects.filter(
@@ -1118,6 +1236,61 @@ class EmployerDashboardView(EmployerRequiredMixin, View):
         )
 
         # ── Cross-role flags ────────────────────────────────────────────
+        # ── Status breakdown counts ──────────────────────────────────────
+        status_counts = {
+            'all': total_jobs,
+            'active': active_count,
+            'paused': all_jobs.filter(status=Job.Status.PAUSED).count(),
+            'draft': all_jobs.filter(status=Job.Status.DRAFT).count(),
+            'filled': all_jobs.filter(status=Job.Status.FILLED).count(),
+            'expired': all_jobs.filter(status=Job.Status.EXPIRED).count(),
+        }
+
+        # ── Attach accurate match percentage to recent apps ──────────────
+        recent_apps_list = list(recent_apps)
+        for _app in recent_apps_list:
+            if _app.clip_match_score is not None:
+                _s = float(_app.clip_match_score)
+                _app.match_pct = int(round(_s * 100 if _s <= 1.0 else _s))
+            else:
+                _app.match_pct = None
+
+        # ── Digital gigs, escrow & subscription snapshot ─────────────────
+        from digital_skills.models import DigitalGig, DigitalContract
+        from hiring.subscriptions import get_effective_subscription
+        digital_gigs = list(
+            DigitalGig.objects.filter(employer=employer)
+            .select_related('category')
+            .order_by('-created')[:4]
+        )
+        stat_digital_gigs = DigitalGig.objects.filter(
+            employer=employer, status=DigitalGig.Status.ACTIVE,
+        ).count()
+        stat_active_contracts = (
+            Contract.objects.filter(employer=employer, status=Contract.Status.ACTIVE).count()
+            + DigitalContract.objects.filter(employer=employer, status=DigitalContract.Status.ACTIVE).count()
+        )
+        subscription = get_effective_subscription(employer)
+        sub_pct = {'search': 0, 'outreach': 0, 'post': 0}
+        if subscription:
+            for _k, _lim, _used in (
+                ('search', subscription.plan.talent_searches_per_month, subscription.searches_used),
+                ('outreach', subscription.plan.direct_outreach_per_month, subscription.outreach_used),
+                ('post', subscription.plan.job_posts_per_month, subscription.posts_used),
+            ):
+                sub_pct[_k] = min(100, int(round((_used / _lim) * 100))) if _lim else 15
+
+        # ── Company profile completion percentage ────────────────────────
+        _checks = [
+            bool(employer.company_name),
+            bool(employer.description),
+            bool(employer.industry_sector),
+            bool(employer.state),
+            bool(employer.phone),
+            bool(employer.website),
+        ]
+        profile_completion_pct = int(round((sum(_checks) / len(_checks)) * 100))
+
         has_worker_profile = hasattr(request.user, 'worker_profile')
 
         return render(request, self.template_name, {
@@ -1137,7 +1310,15 @@ class EmployerDashboardView(EmployerRequiredMixin, View):
             'stat_total_apps':  total_apps,
             'unread_count':     _unread_notification_count(request.user),
             # Cross-role navigation
-            'has_worker_profile': has_worker_profile,
+            'has_worker_profile': has_worker_profile,
+            'status_counts': status_counts,
+            'recent_apps_list': recent_apps_list,
+            'digital_gigs': digital_gigs,
+            'stat_digital_gigs': stat_digital_gigs,
+            'stat_active_contracts': stat_active_contracts,
+            'subscription': subscription,
+            'sub_pct': sub_pct,
+            'profile_completion_pct': profile_completion_pct,
         })
 
 
@@ -1196,7 +1377,7 @@ class JobCreateView(EmployerRequiredMixin, View):
         })
 
     def post(self, request):
-        form = JobForm(request.POST)
+        form = JobForm(request.POST, request.FILES)
         if form.is_valid():
             job          = form.save(commit=False)
             job.employer = self.employer_profile
@@ -1230,7 +1411,7 @@ class JobUpdateView(EmployerRequiredMixin, View):
 
     def post(self, request, pk):
         job  = self._get_job(pk)
-        form = JobForm(request.POST, instance=job)
+        form = JobForm(request.POST, request.FILES, instance=job)
         if form.is_valid():
             form.save()
             messages.success(request, 'Job listing updated.')

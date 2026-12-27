@@ -144,7 +144,7 @@ class JobForm(forms.ModelForm):
     class Meta:
         model  = Job
         fields = [
-            'trade_category', 'required_skills', 'title', 'description',
+            'trade_category', 'required_skills', 'title', 'description', 'image',
             'job_type', 'pay_type', 'pay_min', 'pay_max', 'slots',
             'state', 'lga', 'is_remote', 'deadline',
         ]
@@ -152,6 +152,7 @@ class JobForm(forms.ModelForm):
             'description': forms.Textarea(attrs={'rows': 6,
                 'placeholder': 'Describe the job, requirements, and what you expect…'}),
             'required_skills': forms.CheckboxSelectMultiple(),
+            'image': forms.ClearableFileInput(attrs={'accept': 'image/*', 'class': 'jc-input'}),
             'deadline': forms.DateInput(attrs={'type': 'date'}),
             'lga': forms.TextInput(attrs={'placeholder': 'e.g. Victoria Island'}),
         }

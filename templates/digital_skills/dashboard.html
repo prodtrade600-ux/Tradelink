@@ -675,6 +675,85 @@ body.dash-noscroll {
   border: 1px solid var(--dg-indigo-line);
 }
 
+/* ── AI Match Cards & Badges ──────────────────────────────────────────── */
+.ai-engine-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.14), rgba(6, 182, 212, 0.12));
+  color: var(--dg-indigo);
+  border: 1px solid var(--dg-indigo-line);
+}
+.ai-match-item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-subtle);
+  transition: background 0.15s ease;
+}
+.ai-match-item:last-child { border-bottom: none; }
+.ai-match-item:hover { background: var(--surface-1); }
+.ai-match-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ai-match-title {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--text-1);
+  text-decoration: none;
+  line-height: 1.35;
+  display: block;
+  margin-bottom: 3px;
+}
+.ai-match-title:hover { color: var(--dg-indigo); }
+.ai-match-emp {
+  font-size: 0.78rem;
+  color: var(--text-3);
+}
+.ai-score-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.ai-score-pill.high {
+  background: var(--dg-emerald-soft);
+  color: var(--dg-emerald);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+}
+.ai-score-pill.mid {
+  background: var(--dg-indigo-soft);
+  color: var(--dg-indigo);
+  border: 1px solid var(--dg-indigo-line);
+}
+.ai-match-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ai-match-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 /* ── Quick Actions ────────────────────────────────────────────────────── */
 .qa-stack {
   padding: 14px 16px;
@@ -1139,6 +1218,10 @@ body.dash-noscroll {
     <a href="{% url 'digital:dashboard' %}" class="sidebar-link active">
       <i class="fas fa-th-large"></i> Dashboard
     </a>
+    <a href="{% url 'digital:worker_matches' %}" class="sidebar-link">
+      <i class="fas fa-brain"></i> AI Job Matches
+      {% if total_matches_count %}<span class="sidebar-badge">{{ total_matches_count }}</span>{% endif %}
+    </a>
     <a href="{% url 'digital:gig_list' %}" class="sidebar-link">
       <i class="fas fa-search"></i> Browse Gigs
     </a>
@@ -1151,6 +1234,10 @@ body.dash-noscroll {
     </a>
 
     <div class="sidebar-label">Profile &amp; Showcase</div>
+    <a href="{% url 'digital:cv_upload' %}" class="sidebar-link">
+      <i class="fas fa-file-arrow-up"></i> Upload CV (OCR)
+      {% if cv_upload and cv_upload.status == 'done' %}<span class="sidebar-badge" style="background:var(--dg-emerald);">✓</span>{% endif %}
+    </a>
     <a href="{% url 'digital:profile_edit' %}" class="sidebar-link">
       <i class="fas fa-user-edit"></i> Edit Profile
     </a>
@@ -1219,6 +1306,9 @@ body.dash-noscroll {
         </h1>
       </div>
       <div class="dash-actions">
+        <a href="{% url 'digital:cv_upload' %}" class="btn btn-outline btn-sm">
+          <i class="fas fa-file-arrow-up"></i> Upload CV
+        </a>
         <a href="{% url 'digital:profile_edit' %}" class="btn btn-ghost btn-sm">
           <i class="fas fa-edit"></i> Edit Profile
         </a>
@@ -1254,6 +1344,38 @@ body.dash-noscroll {
     </div>
     {% endif %}
 
+    <!-- CV Upload & OCR Matching CTA -->
+    <div class="dash-banner purple">
+      <div class="dash-banner-icon"><i class="fas fa-file-medical-alt"></i></div>
+      <div class="dash-banner-body">
+        {% if cv_upload and cv_upload.status == 'done' %}
+          <strong>
+            CV Scanned ({{ cv_upload.original_filename }})
+            {% if cv_upload.applied_to_profile %} · Applied to Profile{% endif %}
+          </strong>
+          <span>
+            We extracted your skills &amp; experience with OCR.
+            {% if cv_upload.parsed_data.recommended_gigs %}
+              Found {{ cv_upload.parsed_data.recommended_gigs|length }} tailored gig recommendations from your CV.
+            {% endif %}
+            <a href="{% url 'digital:cv_upload' %}">View CV Insights &amp; Recommendations →</a>
+          </span>
+        {% elif cv_upload and cv_upload.status == 'processing' or cv_upload and cv_upload.status == 'pending' %}
+          <strong>CV OCR Scan In Progress</strong>
+          <span>
+            Analysing {{ cv_upload.original_filename }} to extract your skills and match you with gigs.
+            <a href="{% url 'digital:cv_upload' %}">Check progress →</a>
+          </span>
+        {% else %}
+          <strong>Graduate or Digital Skilled Worker? Upload Your CV for Instant AI Recommendations</strong>
+          <span>
+            Upload a PDF, DOCX, or photo of your CV — we use OCR to capture your skills and match you to relevant digital gigs automatically.
+            <a href="{% url 'digital:cv_upload' %}">Upload CV now →</a>
+          </span>
+        {% endif %}
+      </div>
+    </div>
+
     <!-- NIN warning banner (if not verified) -->
     {% if not request.user.verification_profile.nin_verified %}
     <div class="dash-banner warn">
@@ -1270,20 +1392,20 @@ body.dash-noscroll {
 
     <!-- Stats row -->
     <div class="stats-grid">
+      <a href="{% url 'digital:worker_matches' %}" class="stat-card" style="text-decoration:none;">
+        <div class="stat-icon purple"><i class="fas fa-brain"></i></div>
+        <div class="stat-value" style="color:var(--dg-indigo);">{{ total_matches_count|default:0 }}</div>
+        <div class="stat-label">AI Job Matches</div>
+      </a>
       <div class="stat-card">
-        <div class="stat-icon purple"><i class="fas fa-paper-plane"></i></div>
-        <div class="stat-value" style="color:var(--dg-indigo);">{{ recent_apps.count }}</div>
+        <div class="stat-icon sky"><i class="fas fa-paper-plane"></i></div>
+        <div class="stat-value" style="color:var(--dg-cyan);">{{ recent_apps.count }}</div>
         <div class="stat-label">Applications Sent</div>
       </div>
       <div class="stat-card">
         <div class="stat-icon emerald"><i class="fas fa-check-circle"></i></div>
         <div class="stat-value" style="color:var(--dg-emerald);">{{ profile.profile_completion }}%</div>
         <div class="stat-label">Profile Completion</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon sky"><i class="fas fa-laptop-code"></i></div>
-        <div class="stat-value" style="color:var(--dg-cyan);">{{ profile.sub_skills.count }}</div>
-        <div class="stat-label">Listed Skills</div>
       </div>
       <div class="stat-card">
         <div class="stat-icon amber"><i class="fas fa-images"></i></div>
@@ -1295,8 +1417,73 @@ body.dash-noscroll {
     <!-- 2-Column Grid -->
     <div class="dash-grid-2">
 
-      <!-- Left Column: Recent Applications & Portfolio -->
+      <!-- Left Column: AI Job Matches, Recent Applications & Portfolio -->
       <div style="min-width:0;">
+
+        <!-- AI Job Matches -->
+        <div class="dash-card">
+          <div class="dash-card-head">
+            <div class="dash-card-title">
+              <i class="fas fa-brain"></i> AI Job Matches
+              <span class="ai-engine-tag"><i class="fas fa-sparkles"></i> {{ ai_min_pct|default:60 }}%+ AI</span>
+            </div>
+            <a href="{% url 'digital:worker_matches' %}" class="section-see-all">
+              View All{% if total_matches_count %} ({{ total_matches_count }}){% endif %} <i class="fas fa-arrow-right"></i>
+            </a>
+          </div>
+          {% if top_matches %}
+            <div style="max-height:640px;overflow-y:auto;">
+              {% for match in top_matches %}
+                <div class="ai-match-item">
+                  <div class="ai-match-top">
+                    <div style="min-width:0;">
+                      <a href="{% url 'digital:gig_detail' match.gig.pk %}" class="ai-match-title">{{ match.gig.title }}</a>
+                      <div class="ai-match-emp">
+                        <i class="fas fa-building" style="font-size:0.68rem;margin-right:3px;"></i>
+                        {{ match.gig.employer.company_name|default:match.gig.employer.user.username }}
+                      </div>
+                    </div>
+                    {% if match.score >= 0.75 %}
+                      <span class="ai-score-pill high"><i class="fas fa-fire"></i> {{ match.score_pct }}%</span>
+                    {% else %}
+                      <span class="ai-score-pill mid"><i class="fas fa-bolt"></i> {{ match.score_pct }}%</span>
+                    {% endif %}
+                  </div>
+                  <div class="ai-match-tags">
+                    {% if match.from_cv_ocr %}
+                      <span class="gig-card-tag" style="background:rgba(16,185,129,0.12);color:var(--dg-emerald);border-color:rgba(16,185,129,0.28);"><i class="fas fa-file-alt"></i> CV OCR</span>
+                    {% endif %}
+                    {% if match.gig.category %}
+                      <span class="gig-card-tag">{{ match.gig.category.name }}</span>
+                    {% endif %}
+                    <span class="gig-card-tag" style="background:var(--surface-1);color:var(--text-2);border-color:var(--border-subtle);">{{ match.gig.get_work_type_display }}</span>
+                    {% if match.gig.state %}
+                      <span class="gig-card-tag" style="background:var(--surface-1);color:var(--text-2);border-color:var(--border-subtle);">{{ match.gig.get_state_display }}</span>
+                    {% endif %}
+                  </div>
+                  <div class="ai-match-foot">
+                    <span class="gig-card-budget">{{ match.gig.budget_display }}</span>
+                    <a href="{% url 'digital:gig_detail' match.gig.pk %}" class="btn btn-primary btn-sm">
+                      View &amp; Apply <i class="fas fa-arrow-right" style="font-size:0.7rem;"></i>
+                    </a>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="dash-empty">
+              <i class="fas fa-brain"></i>
+              {% if ai_ready %}
+                <p>No matches above {{ ai_min_pct|default:60 }}% yet. Add more detail to your bio or re-scan your CV with clear skills to improve matching.</p>
+              {% else %}
+                <p>Save your bio, category, and sub-skills — or upload your CV — to unlock personalised AI gig recommendations.</p>
+              {% endif %}
+              <a href="{% url 'digital:profile_edit' %}" class="btn btn-primary btn-sm" style="margin-top:6px;">
+                Complete Profile
+              </a>
+            </div>
+          {% endif %}
+        </div>
 
         <!-- Applications -->
         <div class="dash-card">
@@ -1425,6 +1612,11 @@ body.dash-noscroll {
                 <div class="gig-card-meta">
                   <span class="gig-card-budget">{{ gig.budget_display }}</span>
                   <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    {% if gig.ai_match_pct %}
+                      <span class="gig-card-tag" style="background:var(--dg-emerald-soft);color:var(--dg-emerald);border-color:rgba(16,185,129,0.28);">
+                        <i class="fas fa-brain" style="font-size:0.62rem;"></i> {{ gig.ai_match_pct }}%
+                      </span>
+                    {% endif %}
                     <span class="gig-card-tag">{{ gig.get_work_type_display }}</span>
                     {% if gig.is_external %}
                       <span class="gig-card-tag" style="color:var(--dg-cyan);border-color:var(--dg-cyan-line);background:var(--dg-cyan-soft);">
@@ -1455,6 +1647,16 @@ body.dash-noscroll {
             </div>
           </div>
           <div class="qa-stack">
+            <a href="{% url 'digital:cv_upload' %}" class="qa-link">
+              <i class="fas fa-file-arrow-up"></i>
+              <span>Upload CV (OCR &amp; Match)</span>
+              <i class="fas fa-chevron-right" style="margin-left:auto;font-size:0.7rem;opacity:0.4;"></i>
+            </a>
+            <a href="{% url 'digital:worker_matches' %}" class="qa-link">
+              <i class="fas fa-brain"></i>
+              <span>View AI Job Matches</span>
+              <i class="fas fa-chevron-right" style="margin-left:auto;font-size:0.7rem;opacity:0.4;"></i>
+            </a>
             <a href="{% url 'digital:profile_edit' %}" class="qa-link">
               <i class="fas fa-user-pen"></i>
               <span>Edit Digital Profile</span>

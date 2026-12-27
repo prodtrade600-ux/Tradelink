@@ -1,969 +1,273 @@
 {% extends "base.html" %}
-{% load humanize %}
+{% load static humanize %}
 
 {% block title %}Talent Search — TradeLink NG{% endblock %}
 
 {% block extra_head %}
-<style>
-  /* ── SEARCH PAGE CONTAINER ─────────────────────────────────────────────── */
-  .search-page {
-    min-height: 100vh;
-    padding: calc(var(--nav-h) + 32px) clamp(16px, 4vw, 48px) 80px;
-    max-width: 1240px;
-    margin: 0 auto;
-    position: relative;
-    z-index: 1;
-  }
-
-  /* ── HERO HEADER ───────────────────────────────────────────────────────── */
-  .search-hero {
-    text-align: center;
-    max-width: 800px;
-    margin: 0 auto 36px;
-  }
-  .search-hero .eyebrow {
-    margin-bottom: 12px;
-  }
-  .search-hero h1 {
-    font-family: 'Fraunces', serif;
-    font-size: clamp(2rem, 4.8vw, 3.2rem);
-    font-weight: 800;
-    line-height: 1.15;
-    letter-spacing: -0.8px;
-    margin-bottom: 14px;
-  }
-  .search-hero p {
-    color: var(--text-2);
-    font-size: clamp(0.95rem, 2vw, 1.08rem);
-    line-height: 1.65;
-    max-width: 660px;
-    margin: 0 auto;
-  }
-
-  /* ── FLAGSHIP SEARCH FORM CARD ─────────────────────────────────────────── */
-  .search-form-card {
-    background: var(--bg-card);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--r-xl);
-    padding: 32px;
-    margin-bottom: 36px;
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(245, 158, 11, 0.08);
-    position: relative;
-  }
-
-  /* Form Labels */
-  .field-label-group {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 8px;
-  }
-  .form-field-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.82rem;
-    font-weight: 700;
-    color: var(--text-2);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-  }
-  .form-field-label i {
-    color: var(--amber);
-    font-size: 0.85rem;
-  }
-  .ai-pill-tag {
-    background: rgba(245, 158, 11, 0.12);
-    border: 1px solid rgba(245, 158, 11, 0.28);
-    color: var(--amber-light);
-    font-size: 0.72rem;
-    font-weight: 700;
-    padding: 2px 8px;
-    border-radius: var(--r-pill);
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-
-  /* Top Primary Keyword Field */
-  .keyword-section {
-    margin-bottom: 24px;
-  }
-  .keyword-input-container {
-    display: flex;
-    align-items: center;
-    background: #14100C;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--r-lg);
-    padding: 6px 8px 6px 18px;
-    gap: 12px;
-    transition: var(--t);
-    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4);
-  }
-  .keyword-input-container:focus-within {
-    border-color: var(--amber);
-    background: #18140E;
-    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18), inset 0 2px 4px rgba(0, 0, 0, 0.4);
-  }
-
-  .keyword-icon-box {
-    color: var(--amber);
-    font-size: 1.25rem;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-  }
-  .keyword-input-field {
-    flex: 1;
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    outline: none !important;
-    color: var(--text-1) !important;
-    font-family: 'Outfit', sans-serif !important;
-    font-size: clamp(0.95rem, 1.8vw, 1.08rem) !important;
-    padding: 10px 0 !important;
-    min-width: 0;
-  }
-  .keyword-input-field::placeholder {
-    color: var(--text-3) !important;
-    font-size: 0.95rem;
-  }
-
-  .btn-submit-search {
-    padding: 13px 26px;
-    font-size: 0.95rem;
-    font-weight: 700;
-    border-radius: var(--r-md);
-    white-space: nowrap;
-    flex-shrink: 0;
-    cursor: pointer;
-  }
-
-  .keyword-hint {
-    margin-top: 8px;
-    font-size: 0.8rem;
-    color: var(--text-3);
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .keyword-hint i {
-    color: var(--amber);
-  }
-
-  /* Secondary Filter Dropdown Grid */
-  .filter-grid-row {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
-    margin-bottom: 24px;
-  }
-  @media (max-width: 1024px) {
-    .filter-grid-row {
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-  }
-  @media (max-width: 480px) {
-    .filter-grid-row {
-      grid-template-columns: 1fr;
-      gap: 10px;
-    }
-  }
-
-  .filter-field-col {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .input-with-icon {
-    position: relative;
-    display: flex;
-    align-items: center;
-  }
-  .input-lead-icon {
-    position: absolute;
-    left: 14px;
-    color: var(--amber);
-    font-size: 0.88rem;
-    pointer-events: none;
-    z-index: 2;
-  }
-
-  /* Force sleek dark dropdown styling across all browsers */
-  .filter-select {
-    width: 100% !important;
-    background: #14100C !important;
-    border: 1px solid var(--border-subtle) !important;
-    border-radius: var(--r-md) !important;
-    color: var(--text-1) !important;
-    font-family: 'Outfit', sans-serif !important;
-    font-size: 0.9rem !important;
-    padding: 12px 34px 12px 38px !important;
-    outline: none !important;
-    cursor: pointer !important;
-    transition: var(--t) !important;
-    appearance: none !important;
-    -webkit-appearance: none !important;
-    box-shadow: inset 0 1px 3px rgba(0,0,0,0.3);
-  }
-  .filter-select:hover {
-    border-color: var(--border-strong) !important;
-  }
-  .filter-select:focus {
-    border-color: var(--amber) !important;
-    background: #18140E !important;
-    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15) !important;
-  }
-  .filter-select option {
-    background: #181410 !important;
-    color: #FAF5EB !important;
-    padding: 10px;
-  }
-  .dropdown-arrow-icon {
-    position: absolute;
-    right: 14px;
-    color: var(--text-3);
-    font-size: 0.75rem;
-    pointer-events: none;
-  }
-
-  /* Bottom Toggles & Quick Actions */
-  .filter-footer-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 16px;
-    padding-top: 20px;
-    border-top: 1px solid var(--border-subtle);
-  }
-
-  .toggle-chips-wrap {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-  .filter-pill-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    background: rgba(255, 255, 255, 0.025);
-    border: 1px solid var(--border-subtle);
-    padding: 8px 16px;
-    border-radius: var(--r-pill);
-    font-size: 0.84rem;
-    color: var(--text-2);
-    cursor: pointer;
-    user-select: none;
-    transition: var(--t);
-  }
-  .filter-pill-toggle:hover {
-    color: var(--text-1);
-    border-color: var(--border-strong);
-    background: var(--surface-1);
-  }
-  .filter-pill-toggle input[type="checkbox"] {
-    accent-color: var(--amber);
-    width: 15px;
-    height: 15px;
-    cursor: pointer;
-  }
-  .filter-pill-toggle.is-active {
-    background: rgba(245, 158, 11, 0.12);
-    border-color: var(--amber);
-    color: var(--amber-light);
-  }
-
-  .filter-actions-wrap {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  /* Quick Search Browse Tags */
-  .popular-searches-bar {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-top: 18px;
-    font-size: 0.82rem;
-    color: var(--text-3);
-  }
-  .search-tag-chip {
-    background: var(--surface-1);
-    border: 1px solid var(--border-subtle);
-    color: var(--text-2);
-    padding: 4px 12px;
-    border-radius: var(--r-pill);
-    text-decoration: none;
-    transition: var(--t);
-    font-size: 0.78rem;
-  }
-  .search-tag-chip:hover {
-    color: var(--amber);
-    border-color: var(--amber);
-    background: var(--surface-2);
-  }
-
-  /* ── RESULTS BAR ───────────────────────────────────────────────────────── */
-  .results-meta-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 24px;
-    flex-wrap: wrap;
-    gap: 16px;
-  }
-  .results-count-text {
-    color: var(--text-2);
-    font-size: 0.95rem;
-  }
-  .results-count-text strong {
-    color: var(--text-1);
-    font-size: 1.05rem;
-  }
-  .ai-match-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: rgba(245, 158, 11, 0.12);
-    border: 1px solid rgba(245, 158, 11, 0.28);
-    color: var(--amber-light);
-    padding: 4px 12px;
-    border-radius: var(--r-pill);
-    font-size: 0.78rem;
-    font-weight: 700;
-  }
-
-  /* ── TALENT CARDS GRID ─────────────────────────────────────────────────── */
-  .talent-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
-    gap: 24px;
-  }
-
-  .talent-card {
-    background: var(--bg-card);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--r-xl);
-    padding: 24px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    position: relative;
-    transition: var(--t);
-  }
-  .talent-card:hover {
-    border-color: var(--border-strong);
-    transform: translateY(-3px);
-    box-shadow: 0 16px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(245,158,11,0.08);
-  }
-
-  .card-top-row {
-    display: flex;
-    gap: 16px;
-    align-items: flex-start;
-    margin-bottom: 16px;
-  }
-  .candidate-avatar-box {
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    overflow: hidden;
-    background: linear-gradient(135deg, var(--surface-2), var(--surface-1));
-    border: 2px solid var(--amber);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.4rem;
-    font-weight: 800;
-    color: var(--amber);
-    box-shadow: 0 4px 14px rgba(245,158,11,0.18);
-  }
-  .candidate-avatar-box img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .candidate-meta-info {
-    flex-grow: 1;
-    min-width: 0;
-  }
-  .candidate-name {
-    font-family: 'Fraunces', serif;
-    font-size: 1.22rem;
-    font-weight: 700;
-    color: var(--text-1);
-    text-decoration: none;
-    display: block;
-    margin-bottom: 3px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    transition: var(--t);
-  }
-  .candidate-name:hover {
-    color: var(--amber);
-  }
-  .candidate-trade {
-    color: var(--amber);
-    font-size: 0.88rem;
-    font-weight: 600;
-    margin-bottom: 4px;
-  }
-  .candidate-location {
-    color: var(--text-3);
-    font-size: 0.82rem;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .bookmark-btn {
-    position: absolute;
-    top: 20px;
-    right: 20px;
-    background: var(--surface-1);
-    border: 1px solid var(--border-subtle);
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--text-2);
-    cursor: pointer;
-    transition: var(--t);
-  }
-  .bookmark-btn:hover, .bookmark-btn.saved {
-    background: rgba(245,158,11,0.18);
-    color: var(--amber);
-    border-color: var(--amber);
-  }
-
-  .card-badges {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 16px;
-  }
-
-  .card-stat-strip {
-    background: rgba(255, 255, 255, 0.02);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--r-md);
-    padding: 10px 14px;
-    margin-bottom: 18px;
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.84rem;
-  }
-  .stat-col span {
-    color: var(--text-3);
-    font-size: 0.76rem;
-    display: block;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
-  .stat-col strong {
-    color: var(--text-1);
-    font-size: 0.92rem;
-  }
-
-  .skill-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 20px;
-  }
-  .skill-pill {
-    background: var(--surface-1);
-    border: 1px solid var(--border-subtle);
-    color: var(--text-2);
-    padding: 3px 10px;
-    border-radius: var(--r-pill);
-    font-size: 0.76rem;
-  }
-
-  .card-actions-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    padding-top: 16px;
-    border-top: 1px solid var(--border-subtle);
-  }
-
-  /* ── PAGINATION ────────────────────────────────────────────────────────── */
-  .pagination-container {
-    margin-top: 48px;
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  /* ── EMPTY STATE ───────────────────────────────────────────────────────── */
-  .empty-search-state {
-    text-align: center;
-    padding: 72px 24px;
-    background: var(--bg-card);
-    border: 1px dashed var(--border-strong);
-    border-radius: var(--r-xl);
-    max-width: 620px;
-    margin: 40px auto;
-  }
-  .empty-search-icon {
-    font-size: 3.2rem;
-    color: var(--amber);
-    margin-bottom: 16px;
-  }
-
-  /* ── RESPONSIVE ─────────────────────────────────────────────────────────── */
-
-  /* ── 768px: tablets ── */
-  @media (max-width: 768px) {
-    .search-page {
-      padding-top: calc(var(--nav-h) + 20px);
-      padding-bottom: 60px;
-    }
-    .search-hero {
-      margin-bottom: 24px;
-    }
-    .search-form-card {
-      padding: 22px 18px;
-    }
-    .results-meta-bar {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 10px;
-    }
-    .results-meta-bar > div:last-child {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-  }
-
-  /* ── 640px: large phones — keyword bar stacks ── */
-  @media (max-width: 640px) {
-    .keyword-input-container {
-      flex-direction: column;
-      align-items: stretch;
-      padding: 14px 16px;
-      gap: 10px;
-    }
-    .keyword-input-container .keyword-icon-box {
-      display: none; /* hide redundant icon when stacked */
-    }
-    .keyword-input-field {
-      font-size: 0.95rem !important;
-      padding: 6px 0 !important;
-    }
-    .btn-submit-search {
-      width: 100%;
-      padding: 13px;
-      border-radius: var(--r-md);
-      justify-content: center;
-    }
-    .filter-footer-row {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 12px;
-      padding-top: 16px;
-    }
-    .toggle-chips-wrap {
-      gap: 8px;
-    }
-    .filter-actions-wrap {
-      width: 100%;
-      justify-content: flex-end;
-    }
-    .popular-searches-bar {
-      gap: 6px;
-    }
-    .search-tag-chip {
-      font-size: 0.75rem;
-      padding: 4px 10px;
-    }
-    .talent-grid {
-      grid-template-columns: 1fr;
-    }
-    .talent-card {
-      padding: 18px 16px;
-    }
-    .card-actions-row {
-      gap: 8px;
-    }
-  }
-
-  /* ── 480px: small phones ── */
-  @media (max-width: 480px) {
-    .search-form-card {
-      padding: 18px 14px;
-      border-radius: var(--r-lg);
-    }
-    .filter-pill-toggle {
-      padding: 7px 12px;
-      font-size: 0.8rem;
-    }
-    .candidate-avatar-box {
-      width: 52px;
-      height: 52px;
-      font-size: 1.15rem;
-    }
-    .candidate-name {
-      font-size: 1.05rem;
-    }
-    .card-stat-strip {
-      font-size: 0.8rem;
-      padding: 9px 10px;
-    }
-    .stat-col strong {
-      font-size: 0.85rem;
-    }
-    .empty-search-state {
-      padding: 48px 20px;
-      margin: 24px auto;
-    }
-  }
-
-  /* ── 380px: very small phones ── */
-  @media (max-width: 380px) {
-    .search-page {
-      padding-left: 12px;
-      padding-right: 12px;
-    }
-    .search-form-card {
-      padding: 16px 12px;
-    }
-    .card-top-row {
-      gap: 10px;
-    }
-    .card-stat-strip {
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .stat-col {
-      flex: 1 1 auto;
-      min-width: 80px;
-    }
-    .card-actions-row {
-      grid-template-columns: 1fr;
-    }
-    .popular-searches-bar {
-      display: none; /* on very tiny screens hide the popular tag row to save space */
-    }
-  }
-</style>
+<link rel="stylesheet" href="{% static 'css/tradelink-talent-search.css' %}">
 {% endblock %}
 
 {% block content %}
-<div class="search-page">
+<div class="ts-page">
+  <div class="ts-wrap">
 
-  {# ── Header / Hero ── #}
-  <div class="search-hero">
-    <div class="eyebrow"><i class="fas fa-shield-halved"></i> Verified Talent Search Directory</div>
-    <h1 class="section-title">Find & Hire <span class="amber-text">Skilled Trades Talent</span></h1>
-    <p>
-      Discover vetted Nigerian electricians, technicians, mechanics, and artisans. Powered by AI semantic search to match your exact job requirements.
-    </p>
-  </div>
+    {# ── Header ── #}
+    <div class="ts-head">
+      <div>
+        <div class="ts-eyebrow"><i class="fas fa-shield-halved"></i> Verified Talent Directory</div>
+        <h1 class="ts-title">Find &amp; Hire <span>Skilled Talent</span></h1>
+        <p class="ts-lead">Search vetted Nigerian electricians, solar installers, plumbers, mechanics, and artisans — ranked semantically by our AI matcher.</p>
+      </div>
+      <div class="ts-head-links">
+        <a href="{% url 'hiring:saved_workers' %}" class="ts-btn ts-btn--outline ts-btn--sm">
+          <i class="fas fa-bookmark" style="color:var(--ts-accent);"></i> Shortlist
+        </a>
+        <a href="{% url 'hiring:outreach_list' %}" class="ts-btn ts-btn--outline ts-btn--sm">
+          <i class="fas fa-paper-plane"></i> Outreach
+        </a>
+        <a href="{% url 'hiring:pipeline' %}" class="ts-btn ts-btn--solid ts-btn--sm">
+          <i class="fas fa-layer-group"></i> Pipeline
+        </a>
+      </div>
+    </div>
 
-  {# ── Main Search Form Card ── #}
-  <div class="search-form-card">
-    <form method="get" action="{% url 'hiring:talent_search' %}" id="talentSearchForm">
+    {# ── Search & Filter Card ── #}
+    <div class="ts-search-card">
+      <form method="get" action="{% url 'hiring:talent_search' %}" id="talentSearchForm">
 
-      {# 1. Primary Keyword / AI Query Field #}
-      <div class="keyword-section">
-        <div class="field-label-group">
-          <label class="form-field-label" for="id_keyword">
-            <i class="fas fa-wand-magic-sparkles"></i> Keywords or AI Query
-          </label>
-          <span class="ai-pill-tag"><i class="fas fa-bolt"></i> AI Semantic Search</span>
-        </div>
-
-        <div class="keyword-input-container">
-          <div class="keyword-icon-box">
-            <i class="fas fa-search"></i>
-          </div>
+        <div class="ts-search-bar">
+          <i class="fas fa-search"></i>
           <input
             type="text"
             name="keyword"
             id="id_keyword"
-            class="keyword-input-field"
-            placeholder='Describe what you need, e.g. "Experienced solar panel installer in Lagos with CCTV wiring skills"'
+            class="ts-keyword-input"
+            placeholder='Describe who you need, e.g. "Solar panel installer in Lagos with CCTV wiring"'
             value="{{ keyword|default:'' }}"
             autocomplete="off"
           >
-          <button type="submit" class="btn btn-primary btn-submit-search">
-            <i class="fas fa-search"></i> Search Talent
+          <button type="submit" class="ts-btn ts-btn--accent">
+            <i class="fas fa-wand-magic-sparkles"></i> Search Talent
           </button>
         </div>
 
-        <div class="keyword-hint">
-          <i class="fas fa-info-circle"></i> Describe your project requirements or specific technical skills in plain English.
-        </div>
-      </div>
+        <div class="ts-filter-grid">
+          <div class="ts-field">
+            <label class="ts-label" for="id_trade"><i class="fas fa-tools"></i> Trade</label>
+            <div class="ts-select-wrap">
+              {{ form.trade }}
+              <i class="fas fa-chevron-down ts-select-arrow"></i>
+            </div>
+          </div>
 
-      {# 2. Secondary Filter Dropdown Grid #}
-      <div class="filter-grid-row">
+          <div class="ts-field">
+            <label class="ts-label" for="id_state"><i class="fas fa-map-pin"></i> Location</label>
+            <div class="ts-select-wrap">
+              {{ form.state }}
+              <i class="fas fa-chevron-down ts-select-arrow"></i>
+            </div>
+          </div>
 
-        {# Trade Field #}
-        <div class="filter-field-col">
-          <label class="form-field-label" for="id_trade" style="margin-bottom: 8px;">
-            <i class="fas fa-tools"></i> Trade
-          </label>
-          <div class="input-with-icon">
-            <i class="fas fa-wrench input-lead-icon"></i>
-            {{ form.trade }}
-            <i class="fas fa-chevron-down dropdown-arrow-icon"></i>
+          <div class="ts-field">
+            <label class="ts-label" for="id_experience_level"><i class="fas fa-medal"></i> Experience</label>
+            <div class="ts-select-wrap">
+              {{ form.experience_level }}
+              <i class="fas fa-chevron-down ts-select-arrow"></i>
+            </div>
+          </div>
+
+          <div class="ts-field">
+            <label class="ts-label" for="id_employment_preference"><i class="fas fa-briefcase"></i> Employment Type</label>
+            <div class="ts-select-wrap">
+              {{ form.employment_preference }}
+              <i class="fas fa-chevron-down ts-select-arrow"></i>
+            </div>
           </div>
         </div>
 
-        {# Location / State Field #}
-        <div class="filter-field-col">
-          <label class="form-field-label" for="id_state" style="margin-bottom: 8px;">
-            <i class="fas fa-map-marker-alt"></i> Location
-          </label>
-          <div class="input-with-icon">
-            <i class="fas fa-map-pin input-lead-icon"></i>
-            {{ form.state }}
-            <i class="fas fa-chevron-down dropdown-arrow-icon"></i>
+        <div class="ts-filter-foot">
+          <div class="ts-toggles">
+            <label class="ts-toggle-pill {% if form.open_to_work_only.value %}is-active{% endif %}">
+              {{ form.open_to_work_only }}
+              <span><i class="fas fa-circle" style="color:var(--ts-green);font-size:0.55rem;"></i> Open to Work</span>
+            </label>
+            <label class="ts-toggle-pill {% if form.verified_only.value %}is-active{% endif %}">
+              {{ form.verified_only }}
+              <span><i class="fas fa-check-circle" style="color:var(--ts-sky);"></i> Verified Only</span>
+            </label>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            {% if keyword or form.trade.value or form.state.value or form.experience_level.value or form.employment_preference.value or form.open_to_work_only.value or form.verified_only.value %}
+              <a href="{% url 'hiring:talent_search' %}" class="ts-btn ts-btn--outline ts-btn--sm">
+                <i class="fas fa-undo"></i> Reset
+              </a>
+            {% endif %}
+            <button type="submit" class="ts-btn ts-btn--solid ts-btn--sm">
+              <i class="fas fa-filter"></i> Apply Filters
+            </button>
           </div>
         </div>
 
-        {# Experience Field #}
-        <div class="filter-field-col">
-          <label class="form-field-label" for="id_experience_level" style="margin-bottom: 8px;">
-            <i class="fas fa-medal"></i> Experience
-          </label>
-          <div class="input-with-icon">
-            <i class="fas fa-award input-lead-icon"></i>
-            {{ form.experience_level }}
-            <i class="fas fa-chevron-down dropdown-arrow-icon"></i>
-          </div>
+        <div class="ts-popular">
+          <span class="ts-popular-lbl">Try:</span>
+          <a href="?keyword=solar+installation" class="ts-quick-chip">Solar Installation</a>
+          <a href="?keyword=generator+maintenance+mechanic" class="ts-quick-chip">Generator Mechanic</a>
+          <a href="?keyword=industrial+electrical+wiring" class="ts-quick-chip">Electrician</a>
+          <a href="?keyword=cctv+security+access+control" class="ts-quick-chip">CCTV Specialist</a>
+          <a href="?keyword=inverter+installation+repair" class="ts-quick-chip">Inverter Tech</a>
+          <a href="?keyword=hvac+ac+chiller+technician" class="ts-quick-chip">AC &amp; HVAC</a>
         </div>
 
-        {# Employment Type Field #}
-        <div class="filter-field-col">
-          <label class="form-field-label" for="id_employment_preference" style="margin-bottom: 8px;">
-            <i class="fas fa-briefcase"></i> Employment Type
-          </label>
-          <div class="input-with-icon">
-            <i class="fas fa-clock input-lead-icon"></i>
-            {{ form.employment_preference }}
-            <i class="fas fa-chevron-down dropdown-arrow-icon"></i>
-          </div>
-        </div>
-
-      </div>
-
-      {# 3. Bottom Toggles & Quick Actions #}
-      <div class="filter-footer-row">
-        <div class="toggle-chips-wrap">
-          <label class="filter-pill-toggle {% if form.open_to_work_only.value %}is-active{% endif %}">
-            {{ form.open_to_work_only }}
-            <span><i class="fas fa-dot-circle" style="color: var(--emerald);"></i> Open to Work Only</span>
-          </label>
-
-          <label class="filter-pill-toggle {% if form.verified_only.value %}is-active{% endif %}">
-            {{ form.verified_only }}
-            <span><i class="fas fa-check-circle" style="color: var(--sky);"></i> Verified Workers Only</span>
-          </label>
-        </div>
-
-        <div class="filter-actions-wrap">
-          {% if keyword or form.trade.value or form.state.value or form.experience_level.value or form.employment_preference.value or form.open_to_work_only.value or form.verified_only.value %}
-            <a href="{% url 'hiring:talent_search' %}" class="btn btn-ghost btn-sm" title="Clear all search filters">
-              <i class="fas fa-undo"></i> Reset Filters
-            </a>
-          {% endif %}
-          <button type="submit" class="btn btn-primary btn-sm">
-            <i class="fas fa-filter"></i> Apply Filters
-          </button>
-        </div>
-      </div>
-
-      {# 4. Popular Suggestions #}
-      <div class="popular-searches-bar">
-        <span>Popular:</span>
-        <a href="?keyword=solar+installation" class="search-tag-chip">Solar Installation</a>
-        <a href="?keyword=generator+maintenance+mechanic" class="search-tag-chip">Generator Mechanic</a>
-        <a href="?keyword=industrial+electrical+wiring" class="search-tag-chip">Electrician</a>
-        <a href="?keyword=cctv+security+access+control" class="search-tag-chip">CCTV Specialist</a>
-        <a href="?keyword=inverter+installation+repair" class="search-tag-chip">Inverter Tech</a>
-        <a href="?keyword=hvac+ac+chiller+technician" class="search-tag-chip">AC Repair</a>
-      </div>
-
-    </form>
-  </div>
-
-  {# ── Results Bar ── #}
-  <div class="results-meta-bar">
-    <div class="results-count-text">
-      <span>Found <strong>{{ page_obj.paginator.count }}</strong> qualified tradespeople</span>
-      {% if ai_ranked %}
-        <span class="ai-match-badge">
-          <i class="fas fa-wand-magic-sparkles"></i> AI Semantic Match
-        </span>
-      {% endif %}
+      </form>
     </div>
 
-    <div>
-      <a href="{% url 'hiring:saved_workers' %}" class="btn btn-ghost btn-sm">
-        <i class="fas fa-bookmark" style="color: var(--amber);"></i> My Shortlist
-      </a>
-      <a href="{% url 'hiring:outreach_list' %}" class="btn btn-ghost btn-sm" style="margin-left: 8px;">
-        <i class="fas fa-paper-plane"></i> Sent Messages
-      </a>
+    {# ── Results Meta Bar ── #}
+    <div class="ts-results-bar">
+      <div class="ts-results-count">
+        <span>Found <strong>{{ page_obj.paginator.count }}</strong> skilled worker{{ page_obj.paginator.count|pluralize }}</span>
+        {% if ai_ranked %}
+          <span class="ts-ai-pill"><i class="fas fa-wand-magic-sparkles"></i> AI Ranked</span>
+        {% endif %}
+      </div>
+      <div style="font-size:0.82rem;color:var(--ts-text-3);">
+        Need us to shortlist for you?
+        <a href="{% url 'billing:service_order' 'managed_hiring' %}" style="color:var(--ts-accent);font-weight:700;text-decoration:none;">Managed Hiring →</a>
+      </div>
     </div>
-  </div>
 
-  {# ── Candidate Grid ── #}
-  {% if page_obj.object_list %}
-    <div class="talent-grid">
-      {% for worker in page_obj %}
-        <div class="talent-card">
+    {# ── Candidate Grid ── #}
+    {% if page_obj.object_list %}
+      <div class="ts-grid">
+        {% for worker in page_obj %}
+        <article class="ts-card">
+          <div style="display:flex;flex-direction:column;gap:14px;">
 
-          <div>
-            {# Top Info #}
-            <div class="card-top-row">
-              <div class="candidate-avatar-box">
+            <div class="ts-card-top">
+              <div class="ts-avatar">
                 {% if worker.user.image %}
-                  <img src="{{ worker.user.image.url }}" alt="{{ worker.user.username }}">
+                  <img src="{{ worker.user.image.url }}" alt="{{ worker.user.username }}" loading="lazy">
                 {% else %}
-                  {{ worker.user.username|first|upper }}
+                  {{ worker.user.get_full_name|default:worker.user.username|slice:":1"|upper }}
                 {% endif %}
               </div>
-              <div class="candidate-meta-info">
-                <a href="{% url 'hiring:worker_detail' worker.pk %}" class="candidate-name">
+              <div class="ts-meta">
+                <a href="{% url 'hiring:worker_detail' worker.pk %}" class="ts-name">
                   {{ worker.user.get_full_name|default:worker.user.username }}
                 </a>
-                <div class="candidate-trade">{{ worker.trade_category.name|default:"General Trades" }}</div>
-                <div class="candidate-location">
+                <div class="ts-trade">{{ worker.trade_category.name|default:"General Trades" }}</div>
+                <div class="ts-loc">
                   <i class="fas fa-map-pin"></i>
-                  {{ worker.get_state_display|default:worker.state|title }}{% if worker.lga %}, {{ worker.lga }}{% endif %}
+                  <span>{{ worker.get_state_display|default:worker.state|default:"Nigeria"|title }}{% if worker.lga %}, {{ worker.lga }}{% endif %}</span>
                 </div>
               </div>
-
-              {# Bookmark Save Toggle #}
               <button
-                class="bookmark-btn js-save-worker {% if worker.pk in saved_ids %}saved{% endif %}"
+                type="button"
+                class="ts-bookmark js-save-worker {% if worker.pk in saved_ids %}saved{% endif %}"
                 data-url="{% url 'hiring:save_worker' worker.pk %}"
+                aria-label="Save candidate to shortlist"
                 title="Save candidate to shortlist"
               >
                 <i class="{% if worker.pk in saved_ids %}fas{% else %}far{% endif %} fa-bookmark"></i>
               </button>
             </div>
 
-            {# Badges #}
-            <div class="card-badges">
-              {% if worker.is_verified %}
-                <span class="badge badge-sky"><i class="fas fa-check-circle"></i> Verified</span>
-              {% endif %}
-              {% if worker.open_to_employment %}
-                <span class="badge badge-green"><i class="fas fa-dot-circle"></i> Open to Work</span>
-              {% endif %}
-              {% if worker.get_experience_level_display %}
-                <span class="badge badge-amber">{{ worker.get_experience_level_display }}</span>
-              {% endif %}
+            <div class="ts-badge-row">
+              {% if worker.is_featured %}<span class="ts-chip ts-chip--amber"><i class="fas fa-bolt"></i> Featured</span>{% endif %}
+              {% if worker.is_verified %}<span class="ts-chip ts-chip--sky"><i class="fas fa-check-circle"></i> Verified</span>{% endif %}
+              {% if worker.open_to_employment %}<span class="ts-chip ts-chip--green"><i class="fas fa-circle" style="font-size:0.45rem;"></i> Open to Work</span>{% endif %}
+              {% if worker.get_experience_level_display %}<span class="ts-chip">{{ worker.get_experience_level_display }}</span>{% endif %}
             </div>
 
-            {# Stats Strip #}
-            <div class="card-stat-strip">
-              <div class="stat-col">
+            <div class="ts-stats-strip">
+              <div class="ts-stat-cell">
                 <span>Experience</span>
-                <strong>{{ worker.years_experience }} Years</strong>
+                <strong>{{ worker.years_experience }} yr{{ worker.years_experience|pluralize }}</strong>
               </div>
-              <div class="stat-col">
-                <span>Target Salary</span>
+              <div class="ts-stat-cell">
+                <span>Rate</span>
                 {% if worker.expected_monthly_salary %}
-                  <strong>₦{{ worker.expected_monthly_salary|intcomma }}/mo</strong>
+                  <strong>₦{{ worker.expected_monthly_salary|floatformat:0|intcomma }}/mo</strong>
+                {% elif worker.daily_rate %}
+                  <strong>₦{{ worker.daily_rate|floatformat:0|intcomma }}/day</strong>
                 {% else %}
-                  <strong>₦{{ worker.daily_rate|default:0|intcomma }}/day</strong>
+                  <strong>Negotiable</strong>
                 {% endif %}
               </div>
-              <div class="stat-col">
+              <div class="ts-stat-cell">
                 <span>Availability</span>
                 <strong>{{ worker.notice_period|default:"Immediate" }}</strong>
               </div>
             </div>
 
-            {# Skills Chips #}
             {% if worker.skills.all %}
-              <div class="skill-pills">
-                {% for sk in worker.skills.all|slice:":4" %}
-                  <span class="skill-pill">{{ sk.name }}</span>
-                {% endfor %}
-                {% if worker.skills.count > 4 %}
-                  <span class="skill-pill">+{{ worker.skills.count|add:"-4" }} more</span>
-                {% endif %}
-              </div>
+            <div class="ts-skills">
+              {% for sk in worker.skills.all|slice:":4" %}
+                <span class="ts-skill">{{ sk.name }}</span>
+              {% endfor %}
+              {% if worker.skills.count > 4 %}
+                <span class="ts-skill">+{{ worker.skills.count|add:"-4" }}</span>
+              {% endif %}
+            </div>
             {% endif %}
+
           </div>
 
-          {# Bottom CTA Actions #}
-          <div class="card-actions-row">
-            <a href="{% url 'hiring:worker_detail' worker.pk %}" class="btn btn-ghost btn-sm">
+          <div class="ts-card-actions">
+            <a href="{% url 'hiring:worker_detail' worker.pk %}" class="ts-btn ts-btn--outline ts-btn--sm">
               <i class="fas fa-user"></i> View Profile
             </a>
-            <a href="{% url 'hiring:send_interest' worker.pk %}" class="btn btn-primary btn-sm">
+            <a href="{% url 'hiring:send_interest' worker.pk %}" class="ts-btn ts-btn--accent ts-btn--sm">
               <i class="fas fa-paper-plane"></i> Contact
             </a>
           </div>
+        </article>
+        {% endfor %}
+      </div>
 
-        </div>
-      {% endfor %}
-    </div>
-
-    {# ── Pagination ── #}
-    {% if page_obj.has_other_pages %}
-      <div class="pagination-container">
+      {# ── Pagination (preserves all active filters) ── #}
+      {% if page_obj.has_other_pages %}
+      <nav class="ts-pagination" aria-label="Talent search pages">
         {% if page_obj.has_previous %}
-          <a href="?page={{ page_obj.previous_page_number }}{% if keyword %}&keyword={{ keyword|urlencode }}{% endif %}" class="btn btn-ghost btn-sm">
-            <i class="fas fa-chevron-left"></i> Previous
+          <a href="?page={{ page_obj.previous_page_number }}{% for k, v in request.GET.items %}{% if k != 'page' and v %}&{{ k|urlencode }}={{ v|urlencode }}{% endif %}{% endfor %}" class="ts-btn ts-btn--outline ts-btn--sm">
+            <i class="fas fa-chevron-left"></i> Prev
           </a>
         {% endif %}
-        <span class="btn btn-ghost btn-sm" style="opacity: 0.7; pointer-events: none;">
+        <span class="ts-btn ts-btn--outline ts-btn--sm" style="pointer-events:none;opacity:0.75;">
           Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
         </span>
         {% if page_obj.has_next %}
-          <a href="?page={{ page_obj.next_page_number }}{% if keyword %}&keyword={{ keyword|urlencode }}{% endif %}" class="btn btn-ghost btn-sm">
+          <a href="?page={{ page_obj.next_page_number }}{% for k, v in request.GET.items %}{% if k != 'page' and v %}&{{ k|urlencode }}={{ v|urlencode }}{% endif %}{% endfor %}" class="ts-btn ts-btn--outline ts-btn--sm">
             Next <i class="fas fa-chevron-right"></i>
           </a>
         {% endif %}
+      </nav>
+      {% endif %}
+
+    {% else %}
+      <div class="ts-empty">
+        <div class="ts-empty-ico"><i class="fas fa-search"></i></div>
+        <h2 style="font-family:'Fraunces',serif;font-size:1.35rem;color:var(--ts-text-1);margin-bottom:8px;">No matching workers found</h2>
+        <p style="color:var(--ts-text-2);font-size:0.92rem;margin-bottom:22px;line-height:1.6;">
+          Try broadening your keywords or clearing one or two filters to see more verified Nigerian tradespeople.
+        </p>
+        <a href="{% url 'hiring:talent_search' %}" class="ts-btn ts-btn--accent">
+          <i class="fas fa-undo"></i> Clear All Filters
+        </a>
       </div>
     {% endif %}
 
-  {% else %}
-    <div class="empty-search-state">
-      <div class="empty-search-icon"><i class="fas fa-search"></i></div>
-      <h3 style="font-family: 'Fraunces', serif; margin-bottom: 8px;">No matching tradespeople found</h3>
-      <p style="color: var(--text-2); margin-bottom: 24px;">
-        Try using broader keywords or removing filters to expand the candidate search results.
-      </p>
-      <a href="{% url 'hiring:talent_search' %}" class="btn btn-primary">
-        <i class="fas fa-undo"></i> Clear All Filters
-      </a>
-    </div>
-  {% endif %}
-
+  </div>
 </div>
+{% endblock %}
 
 {% block extra_scripts %}
 <script>
-  // Shortlist save toggle
   document.querySelectorAll('.js-save-worker').forEach(btn => {
     btn.addEventListener('click', function(e) {
       e.preventDefault();
-      const url = this.dataset.url;
-      fetch(url, {
+      const icon = this.querySelector('i');
+      fetch(this.dataset.url, {
         method: 'POST',
         headers: {
           'X-CSRFToken': '{{ csrf_token }}',
@@ -972,27 +276,18 @@
       })
       .then(res => res.json())
       .then(data => {
-        const icon = this.querySelector('i');
-        if (data.saved) {
-          this.classList.add('saved');
-          icon.classList.remove('far');
-          icon.classList.add('fas');
-        } else {
-          this.classList.remove('saved');
-          icon.classList.remove('fas');
-          icon.classList.add('far');
-        }
+        const saved = Boolean(data.saved);
+        this.classList.toggle('saved', saved);
+        icon.className = saved ? 'fas fa-bookmark' : 'far fa-bookmark';
       })
       .catch(err => console.error(err));
     });
   });
 
-  // Toggle active class on checkbox label chips
-  document.querySelectorAll('.filter-pill-toggle input[type="checkbox"]').forEach(chk => {
+  document.querySelectorAll('.ts-toggle-pill input[type="checkbox"]').forEach(chk => {
     chk.addEventListener('change', function() {
-      this.closest('.filter-pill-toggle').classList.toggle('is-active', this.checked);
+      this.closest('.ts-toggle-pill').classList.toggle('is-active', this.checked);
     });
   });
 </script>
-{% endblock %}
 {% endblock %}

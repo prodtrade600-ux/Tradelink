@@ -136,7 +136,7 @@
 }
 .ver-tier__btn--primary {
   background: linear-gradient(135deg, var(--amber), var(--orange));
-  color: #0C0A08;
+  color: #090B10;
 }
 .ver-tier__btn--primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
 .ver-tier__btn--done {
@@ -286,9 +286,18 @@
         {% if vp.nin_verified %}
           <span class="ver-tier__btn ver-tier__btn--done"><i class="fas fa-check"></i> Verified</span>
         {% elif vp.level == 0 %}
-          <a href="{% url 'verify:nin' %}" class="ver-tier__btn ver-tier__btn--primary">
-            <i class="fas fa-arrow-right"></i> Verify Now
-          </a>
+          {% if kyc_nin.needs_payment %}
+            <form method="post" action="{% url 'verify:pay' 'nin' %}">
+              {% csrf_token %}
+              <button type="submit" class="ver-tier__btn ver-tier__btn--primary" style="border:none;cursor:pointer;">
+                <i class="fas fa-credit-card"></i> Pay ₦{{ kyc_nin.fee_ngn|floatformat:0 }} &amp; Verify
+              </button>
+            </form>
+          {% else %}
+            <a href="{% url 'verify:nin' %}" class="ver-tier__btn ver-tier__btn--primary">
+              <i class="fas fa-arrow-right"></i> {% if kyc_nin.has_credit %}Continue (Paid){% else %}Verify Free{% endif %}
+            </a>
+          {% endif %}
         {% else %}
           <span class="ver-tier__btn ver-tier__btn--done"><i class="fas fa-check"></i> Done</span>
         {% endif %}
@@ -310,9 +319,18 @@
         {% if vp.bvn_verified %}
           <span class="ver-tier__btn ver-tier__btn--done"><i class="fas fa-check"></i> Verified</span>
         {% elif vp.nin_verified %}
-          <a href="{% url 'verify:bvn' %}" class="ver-tier__btn ver-tier__btn--primary">
-            <i class="fas fa-arrow-right"></i> Verify Now
-          </a>
+          {% if kyc_bvn.needs_payment %}
+            <form method="post" action="{% url 'verify:pay' 'bvn' %}">
+              {% csrf_token %}
+              <button type="submit" class="ver-tier__btn ver-tier__btn--primary" style="border:none;cursor:pointer;">
+                <i class="fas fa-credit-card"></i> Pay ₦{{ kyc_bvn.fee_ngn|floatformat:0 }} &amp; Verify
+              </button>
+            </form>
+          {% else %}
+            <a href="{% url 'verify:bvn' %}" class="ver-tier__btn ver-tier__btn--primary">
+              <i class="fas fa-arrow-right"></i> {% if kyc_bvn.has_credit %}Continue (Paid){% else %}Verify Now{% endif %}
+            </a>
+          {% endif %}
         {% else %}
           <span class="ver-tier__btn ver-tier__btn--locked"><i class="fas fa-lock"></i> Complete NIN First</span>
         {% endif %}
@@ -334,9 +352,18 @@
         {% if vp.cac_verified %}
           <span class="ver-tier__btn ver-tier__btn--done"><i class="fas fa-check"></i> Verified</span>
         {% elif vp.bvn_verified %}
-          <a href="{% url 'verify:cac' %}" class="ver-tier__btn ver-tier__btn--primary">
-            <i class="fas fa-arrow-right"></i> Verify Now
-          </a>
+          {% if kyc_cac.needs_payment %}
+            <form method="post" action="{% url 'verify:pay' 'cac' %}">
+              {% csrf_token %}
+              <button type="submit" class="ver-tier__btn ver-tier__btn--primary" style="border:none;cursor:pointer;">
+                <i class="fas fa-credit-card"></i> Pay ₦{{ kyc_cac.fee_ngn|floatformat:0 }} &amp; Verify
+              </button>
+            </form>
+          {% else %}
+            <a href="{% url 'verify:cac' %}" class="ver-tier__btn ver-tier__btn--primary">
+              <i class="fas fa-arrow-right"></i> {% if kyc_cac.has_credit %}Continue (Paid){% else %}Verify Now{% endif %}
+            </a>
+          {% endif %}
         {% else %}
           <span class="ver-tier__btn ver-tier__btn--locked"><i class="fas fa-lock"></i> Complete BVN First</span>
         {% endif %}

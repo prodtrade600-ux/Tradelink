@@ -19,16 +19,40 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
-from django.contrib.sitemaps.views import sitemap
+from django.contrib.sitemaps import views as sitemap_views
+from django.views.decorators.cache import cache_page
 
 from django.views.generic import RedirectView
 
 from blog.sitemaps import BlogPostSitemap, BlogCategorySitemap, BlogIndexSitemap
+from core import views as core_views
+from core.sitemaps import (
+    DigitalGigSitemap,
+    DigitalSkillCategorySitemap,
+    DigitalWorkerSitemap,
+    JobSitemap,
+    LocalLandingSitemap,
+    ProductCategorySitemap,
+    ProductSitemap,
+    StaticViewSitemap,
+    TradeCategorySitemap,
+    WorkerProfileSitemap,
+)
 
 sitemaps = {
-    'blog_posts':      BlogPostSitemap,
-    'blog_categories': BlogCategorySitemap,
-    'blog_index':      BlogIndexSitemap,
+    'static':             StaticViewSitemap,
+    'trades':             TradeCategorySitemap,
+    'jobs':               JobSitemap,
+    'workers':            WorkerProfileSitemap,
+    'digital_categories': DigitalSkillCategorySitemap,
+    'digital_gigs':       DigitalGigSitemap,
+    'digital_workers':    DigitalWorkerSitemap,
+    'product_categories': ProductCategorySitemap,
+    'products':           ProductSitemap,
+    'local_landing':      LocalLandingSitemap,
+    'blog_posts':         BlogPostSitemap,
+    'blog_categories':    BlogCategorySitemap,
+    'blog_index':         BlogIndexSitemap,
 }
 
 urlpatterns = [
@@ -48,7 +72,20 @@ urlpatterns = [
     path('hire/', include('hiring.urls', namespace='hiring')),
     path('contacts/', include('contacts.urls', namespace='contacts')),
     path('blog/', include('blog.urls', namespace='blog')),
-    path('sitemap.xml', sitemap, {'sitemaps': sitemaps}, name='django.contrib.sitemaps.views.sitemap'),
+    path('billing/', include('billing.urls', namespace='billing')),
+    path('robots.txt', core_views.robots_txt, name='robots_txt'),
+    path(
+        'sitemap.xml',
+        cache_page(3600)(sitemap_views.index),
+        {'sitemaps': sitemaps, 'sitemap_url_name': 'django.contrib.sitemaps.views.sitemap'},
+        name='django.contrib.sitemaps.views.index',
+    ),
+    path(
+        'sitemap-<section>.xml',
+        cache_page(3600)(sitemap_views.sitemap),
+        {'sitemaps': sitemaps},
+        name='django.contrib.sitemaps.views.sitemap',
+    ),
 ]
 
 if settings.DEBUG:

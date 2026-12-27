@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Digital Contracts & Escrow — TradeLink NG{% endblock %}
+
+{% block extra_head %}
+<style>
+.dc-page { padding: calc(var(--nav-h) + 44px) clamp(16px, 4vw, 48px) 80px; max-width: 980px; margin: 0 auto; }
+.dc-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--r-xl); padding: 20px 24px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; text-decoration: none; color: inherit; }
+.dc-card:hover { border-color: var(--amber); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dc-page">
+  <h1 style="font-family:'Fraunces',serif;font-size:2rem;margin-bottom:6px;">Digital Contracts & Escrow</h1>
+  <p style="color:var(--text-2);margin-bottom:24px;">Milestone-protected engagements for digital workers and employers (10% platform fee on payout).</p>
+
+  {% for c in contracts %}
+  <a href="{% url 'digital:contract_detail' c.pk %}" class="dc-card">
+    <div>
+      <h2 style="font-size:1.1rem;margin-bottom:4px;">{{ c.title }}</h2>
+      <small style="color:var(--text-2);">{{ c.employer }} ↔ {{ c.worker.user.username }} · {{ c.milestones.count }} milestone(s)</small>
+    </div>
+    <span style="padding:4px 12px;border-radius:999px;background:rgba(217,119,6,.15);color:var(--amber);font-size:.78rem;font-weight:700;">{{ c.get_status_display }}</span>
+  </a>
+  {% empty %}
+  <div class="dc-card"><p style="color:var(--text-2);">No digital escrow contracts yet. Hire an applicant on a digital gig to open one.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

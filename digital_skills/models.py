@@ -28,7 +28,7 @@ import uuid
 from decimal import Decimal
 
 from django.conf import settings
-from django.core.validators import MaxValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 # Re-use the Nigerian states list from the jobs app
@@ -71,6 +71,10 @@ class DigitalSkillCategory(models.Model):
 
     def __str__(self):
         return self.name
+
+    def get_absolute_url(self):
+        from django.urls import reverse
+        return reverse('digital:category_landing', kwargs={'category_slug': self.slug})
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -234,6 +238,10 @@ class DigitalWorkerProfile(models.Model):
         default=False,
         help_text='Featured workers appear at the top of search results.',
     )
+    featured_until    = models.DateTimeField(
+        null=True, blank=True,
+        help_text='Expiry timestamp for active self-serve featured boost.',
+    )
     profile_completion = models.PositiveSmallIntegerField(
         default=0,
         validators=[MaxValueValidator(100)],
@@ -250,6 +258,7 @@ class DigitalWorkerProfile(models.Model):
     )
     text_embedding_updated = models.DateTimeField(null=True, blank=True)
 
+    slug                   = models.SlugField(max_length=160, unique=True, blank=True, null=True)
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 
@@ -260,6 +269,23 @@ class DigitalWorkerProfile(models.Model):
     def __str__(self):
         cat = self.primary_category.name if self.primary_category else 'No Category'
         return f'{self.user.username} — {cat}'
+
+    def save(self, *args, **kwargs):
+        if not self.slug and self.user_id:
+            from core.utils import generate_unique_slug
+            self.slug = generate_unique_slug(
+                self,
+                self.user.get_full_name() or self.user.username,
+                max_length=160,
+                include_short_id=False,
+            )
+            if kwargs.get('update_fields') is not None:
+                kwargs['update_fields'] = list(set(kwargs['update_fields']) | {'slug'})
+        super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        from django.urls import reverse
+        return reverse('digital:public_profile', kwargs={'username': self.user.username})
 
     # ── Verification gates ─────────────────────────────────────────────────
 
@@ -296,6 +322,41 @@ class DigitalWorkerProfile(models.Model):
                 points += weight
         # Portfolio items add remaining 0 → already counted above via portfolio_url
         return min(points, 100)
+
+    def get_ai_input_text(self) -> str:
+        """
+        Build the text sent to the sentence-transformer encoder for this worker.
+        Combines category + sub-skills + headline + bio + experience + location.
+        """
+        parts = []
+        if self.primary_category_id:
+            cat_name = getattr(self.primary_category, 'name', None)
+            if cat_name:
+                parts.append(cat_name)
+            ai_ctx = getattr(self.primary_category, 'ai_context', '')
+            if ai_ctx:
+                parts.append(ai_ctx)
+
+        sub_skill_names = list(self.sub_skills.filter(is_active=True).values_list('name', flat=True))
+        if sub_skill_names:
+            parts.append(', '.join(sub_skill_names))
+
+        if self.headline:
+            parts.append(self.headline)
+        if self.bio:
+            parts.append(self.bio)
+
+        exp_display = self.get_experience_level_display()
+        if exp_display:
+            parts.append(exp_display)
+        if self.years_experience:
+            parts.append(f'{self.years_experience} years experience')
+        if self.state:
+            parts.append(self.get_state_display())
+        if self.remote_ok:
+            parts.append('available for remote work')
+
+        return '. '.join(filter(None, parts))
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -387,7 +448,13 @@ class DigitalGig(models.Model):
         related_name='digital_gigs',
     )
     title       = models.CharField(max_length=200)
+    slug        = models.SlugField(max_length=240, unique=True, blank=True, null=True)
     description = models.TextField()
+    image       = models.ImageField(
+        upload_to='digital_gigs/%Y/%m/',
+        blank=True, null=True,
+        help_text='Optional banner or reference image for this gig.',
+    )
     category    = models.ForeignKey(
         DigitalSkillCategory, on_delete=models.SET_NULL,
         null=True, blank=True, related_name='gigs',
@@ -413,6 +480,14 @@ class DigitalGig(models.Model):
 
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT,
                                db_index=True)
+    is_featured = models.BooleanField(
+        default=False,
+        help_text='Promoted gigs appear at the top of listings.',
+    )
+    featured_until = models.DateTimeField(
+        null=True, blank=True,
+        help_text='Expiry timestamp for active self-serve featured boost.',
+    )
 
     # AI embedding — same approach as Job.text_embedding in jobs app
     text_embedding         = models.JSONField(null=True, blank=True)
@@ -440,6 +515,20 @@ class DigitalGig(models.Model):
     def __str__(self):
         return f'{self.title} — {self.employer}'
 
+    def save(self, *args, **kwargs):
+        if not self.slug and self.title:
+            from core.utils import generate_unique_slug
+            self.slug = generate_unique_slug(self, self.title, max_length=240, include_short_id=True)
+            if kwargs.get('update_fields') is not None:
+                kwargs['update_fields'] = list(set(kwargs['update_fields']) | {'slug'})
+        super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        from django.urls import reverse
+        if self.slug:
+            return reverse('digital:gig_detail_slug', kwargs={'slug': self.slug})
+        return reverse('digital:gig_detail', kwargs={'pk': self.pk})
+
     @property
     def budget_display(self):
         """Human-readable budget range, e.g. '₦50,000 – ₦100,000'."""
@@ -459,6 +548,43 @@ class DigitalGig(models.Model):
     def is_external(self) -> bool:
         """True when applicants should be redirected to an external URL."""
         return bool(self.external_url)
+
+    def get_ai_input_text(self) -> str:
+        """
+        Build the text sent to the sentence-transformer encoder for this gig.
+        Combines title + category + required sub-skills + description + work type + budget.
+        """
+        parts = []
+        if self.title:
+            parts.append(self.title)
+        if self.category_id:
+            cat_name = getattr(self.category, 'name', None)
+            if cat_name:
+                parts.append(cat_name)
+
+        sub_skill_names = list(
+            self.required_sub_skills.filter(is_active=True).values_list('name', flat=True)
+        )
+        if sub_skill_names:
+            parts.append(', '.join(sub_skill_names))
+        if self.description:
+            parts.append(self.description)
+
+        work_type_display = self.get_work_type_display()
+        if work_type_display:
+            parts.append(work_type_display)
+        if self.state:
+            parts.append(self.get_state_display())
+        if self.budget_min or self.budget_max:
+            budget_parts = []
+            if self.budget_min:
+                budget_parts.append(f'from {self.budget_min:.0f} NGN')
+            if self.budget_max:
+                budget_parts.append(f'up to {self.budget_max:.0f} NGN')
+            if budget_parts:
+                parts.append(' '.join(budget_parts))
+
+        return '. '.join(filter(None, parts))
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -492,6 +618,11 @@ class DigitalApplication(models.Model):
         max_digits=12, decimal_places=2, null=True, blank=True,
         help_text='Your proposed fixed price or hourly rate in NGN.',
     )
+    ai_match_score = models.FloatField(
+        null=True, blank=True,
+        validators=[MinValueValidator(0.0), MaxValueValidator(1.0)],
+        help_text='Snapshot of the AI hybrid match score when the application was made.',
+    )
     status        = models.CharField(max_length=15, choices=Status.choices,
                                       default=Status.PENDING, db_index=True)
     employer_note = models.TextField(
@@ -508,6 +639,11 @@ class DigitalApplication(models.Model):
 
     def __str__(self):
         return f'{self.worker.user.username} → {self.gig.title} [{self.status}]'
+
+    @property
+    def ai_match_pct(self):
+        """AI match score snapshot as an integer percentage (0–100) or None."""
+        return round(self.ai_match_score * 100) if self.ai_match_score is not None else None
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -559,3 +695,330 @@ class DigitalWorkerReview(models.Model):
 
     def __str__(self):
         return f'{self.reviewer.username} → {self.worker.user.username} ({self.rating}★)'
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+#  10.  DIGITAL MATCH SCORE
+#       Cosine-similarity score between a DigitalWorkerProfile and a DigitalGig.
+#       Mirrors the CLIPMatch model in jobs app but text-only (no CLIP images).
+# ──────────────────────────────────────────────────────────────────────────────
+
+class DigitalMatchScore(models.Model):
+    """
+    Precomputed hybrid AI match score between a DigitalWorkerProfile and a DigitalGig.
+
+    Mirrors CLIPMatch in the jobs app with signals tailored to digital work:
+      - text_score         × 0.50  sentence-transformer semantic similarity
+      - skill_score        × 0.15  category & sub-skills overlap
+      - location_score     × 0.15  remote/hybrid/onsite & state compatibility
+      - experience_score   × 0.10  worker seniority vs gig scope
+      - rating_score       × 0.05  normalised worker avg rating
+      - verification_bonus × 0.05  verified worker trust signal
+
+    Rows are upserted (never duplicated) by the matching service every time
+    a worker profile or gig embedding is recomputed.
+    """
+
+    id          = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    worker      = models.ForeignKey(
+        DigitalWorkerProfile,
+        on_delete=models.CASCADE,
+        related_name='match_scores',
+    )
+    gig         = models.ForeignKey(
+        DigitalGig,
+        on_delete=models.CASCADE,
+        related_name='match_scores',
+    )
+    score       = models.FloatField(
+        default=0.0,
+        validators=[MinValueValidator(0.0), MaxValueValidator(1.0)],
+        help_text='Weighted hybrid match score [0..1]. Values >= 0.60 are surfaced.',
+    )
+
+    # ── Component scores (stored for explainability & dashboard bars) ────
+    text_score          = models.FloatField(
+        null=True, blank=True,
+        help_text='Sentence-transformer cosine similarity (0–1).',
+    )
+    skill_score         = models.FloatField(
+        null=True, blank=True,
+        help_text='Category & required sub-skill overlap score (0–1).',
+    )
+    location_score      = models.FloatField(
+        null=True, blank=True,
+        help_text='Remote/hybrid/onsite work-mode & state compatibility (0–1).',
+    )
+    experience_score    = models.FloatField(
+        null=True, blank=True,
+        help_text='Experience level fit score (0–1).',
+    )
+    rating_score        = models.FloatField(
+        null=True, blank=True,
+        help_text='Normalised avg worker rating (avg-1)/4. Default 0.5 if no ratings.',
+    )
+    verification_bonus  = models.FloatField(
+        null=True, blank=True,
+        help_text='1.0 if worker is verified, 0.0 otherwise.',
+    )
+
+    # Flag set once the worker applies so the recommended feed hides it
+    is_applied  = models.BooleanField(default=False)
+    computed_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('worker', 'gig')
+        indexes         = [
+            models.Index(fields=['gig', '-score']),
+            models.Index(fields=['worker', '-score']),
+        ]
+        ordering        = ['-score']
+        verbose_name    = 'Digital Match Score'
+        verbose_name_plural = 'Digital Match Scores'
+
+    def __str__(self):
+        return f'{self.worker.user.username} ↔ {self.gig.title} [score={self.score:.3f}]'
+
+    @property
+    def score_pct(self) -> int:
+        """Score as an integer percentage (0–100)."""
+        return round(self.score * 100)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+#  11.  CV UPLOAD & OCR EXTRACTION
+#       Stores a graduate / digital worker's CV, OCR text, and parsed fields.
+# ──────────────────────────────────────────────────────────────────────────────
+
+def get_cv_storage():
+    """Return raw Cloudinary storage in production when enabled, else default storage."""
+    if 'cloudinary_storage' in settings.INSTALLED_APPS:
+        try:
+            from cloudinary_storage.storage import RawMediaCloudinaryStorage
+            return RawMediaCloudinaryStorage()
+        except Exception:
+            pass
+    from django.core.files.storage import default_storage
+    return default_storage
+
+
+class CVUpload(models.Model):
+    """
+    Stores an uploaded CV (PDF, DOCX, or scanned image) for a DigitalWorkerProfile,
+    its OCR-extracted text, structured parsed attributes, and processing state.
+    """
+
+    class Status(models.TextChoices):
+        PENDING    = 'pending',    'Pending'
+        PROCESSING = 'processing', 'Processing'
+        DONE       = 'done',       'Done'
+        FAILED     = 'failed',     'Failed'
+
+    id                = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    worker            = models.OneToOneField(
+        DigitalWorkerProfile,
+        on_delete=models.CASCADE,
+        related_name='cv_upload',
+    )
+    cv_file           = models.FileField(
+        upload_to='cv_uploads/',
+        storage=get_cv_storage,
+        help_text='Supported formats: PDF, DOCX, PNG, JPG (max 5 MB).',
+    )
+    original_filename = models.CharField(max_length=255, blank=True)
+    extraction_method = models.CharField(
+        max_length=40, blank=True,
+        help_text='Extraction route used: pdf_text, ocr, docx, gemini_vision, etc.',
+    )
+    status            = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+        db_index=True,
+    )
+    raw_text          = models.TextField(blank=True, help_text='Full OCR / extracted CV text.')
+    parsed_data       = models.JSONField(default=dict, blank=True, help_text='Structured CV fields & recommendations.')
+    applied_to_profile = models.BooleanField(
+        default=False,
+        help_text='True once the worker has confirmed applying parsed CV fields to their profile.',
+    )
+    uploaded_at       = models.DateTimeField(auto_now_add=True)
+    updated_at        = models.DateTimeField(auto_now=True)
+    parsed_at         = models.DateTimeField(null=True, blank=True)
+    error_msg         = models.TextField(blank=True)
+
+    class Meta:
+        verbose_name        = 'CV Upload'
+        verbose_name_plural = 'CV Uploads'
+        ordering            = ['-uploaded_at']
+
+    def __str__(self):
+        return f'{self.worker.user.username} CV [{self.status}]'
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+#  12. DIGITAL CONTRACT & ESCROW MILESTONES
+#      Brings TradeLink's milestone escrow monetization (10% fee) to digital gigs.
+# ──────────────────────────────────────────────────────────────────────────────
+
+class DigitalContract(models.Model):
+    """Formal escrow-backed engagement created when an employer hires a digital worker."""
+
+    class Status(models.TextChoices):
+        PENDING   = 'pending',   'Pending'
+        ACTIVE    = 'active',    'Active'
+        COMPLETED = 'completed', 'Completed'
+        DISPUTED  = 'disputed',  'Disputed'
+        CANCELLED = 'cancelled', 'Cancelled'
+
+    id               = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    gig              = models.ForeignKey(
+        DigitalGig, on_delete=models.PROTECT, related_name='contracts',
+    )
+    application      = models.OneToOneField(
+        DigitalApplication, on_delete=models.PROTECT, related_name='contract',
+    )
+    employer         = models.ForeignKey(
+        'jobs.EmployerProfile', on_delete=models.PROTECT, related_name='digital_contracts',
+    )
+    worker           = models.ForeignKey(
+        DigitalWorkerProfile, on_delete=models.PROTECT, related_name='contracts',
+    )
+    title            = models.CharField(max_length=256)
+    status           = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.ACTIVE,
+    )
+    platform_fee_pct = models.DecimalField(
+        max_digits=5, decimal_places=2, default=Decimal('10.00'),
+        help_text='Percentage deducted from digital worker payout on release.',
+    )
+    created_at       = models.DateTimeField(auto_now_add=True)
+    updated_at       = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'Digital Contract'
+        verbose_name_plural = 'Digital Contracts'
+
+    def __str__(self):
+        return f'DigitalContract: {self.title} — {self.employer} ↔ {self.worker.user.username}'
+
+    def save(self, *args, **kwargs):
+        if not self.title and self.gig_id:
+            self.title = self.gig.title
+        super().save(*args, **kwargs)
+
+
+class DigitalMilestone(models.Model):
+    """Single escrowed deliverable under a DigitalContract."""
+
+    class Status(models.TextChoices):
+        UNFUNDED  = 'unfunded',  'Unfunded'
+        FUNDED    = 'funded',    'Funded (In Escrow)'
+        IN_REVIEW = 'in_review', 'In Review'
+        APPROVED  = 'approved',  'Approved'
+        RELEASED  = 'released',  'Released'
+        DISPUTED  = 'disputed',  'Disputed'
+        REFUNDED  = 'refunded',  'Refunded'
+
+    id                       = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    contract                 = models.ForeignKey(
+        DigitalContract, on_delete=models.PROTECT, related_name='milestones',
+    )
+    title                    = models.CharField(max_length=200)
+    description              = models.TextField(blank=True)
+    amount                   = models.DecimalField(
+        max_digits=12, decimal_places=2,
+        validators=[MinValueValidator(Decimal('1.00'))],
+        help_text='Gross amount funded into escrow (NGN).',
+    )
+    status                   = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.UNFUNDED, db_index=True,
+    )
+    due_date                 = models.DateField(null=True, blank=True)
+    submission_note          = models.TextField(blank=True)
+    flutterwave_payment_ref  = models.CharField(max_length=120, unique=True, null=True, blank=True)
+    flutterwave_transfer_ref = models.CharField(max_length=120, null=True, blank=True)
+    platform_fee_amount      = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    worker_amount            = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    funded_at                = models.DateTimeField(null=True, blank=True)
+    submitted_at             = models.DateTimeField(null=True, blank=True)
+    approved_at              = models.DateTimeField(null=True, blank=True)
+    released_at              = models.DateTimeField(null=True, blank=True)
+    display_order            = models.PositiveIntegerField(default=0)
+    created_at               = models.DateTimeField(auto_now_add=True)
+    updated_at               = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['contract', 'display_order', 'created_at']
+        verbose_name = 'Digital Milestone'
+        verbose_name_plural = 'Digital Milestones'
+
+    def __str__(self):
+        return f'{self.title} — ₦{self.amount:,.0f} [{self.status}]'
+
+    def compute_payout(self) -> tuple[Decimal, Decimal]:
+        pct = Decimal(str(self.contract.platform_fee_pct or Decimal('10.00')))
+        fee = (self.amount * pct / Decimal('100')).quantize(Decimal('0.01'))
+        worker_amt = (self.amount - fee).quantize(Decimal('0.01'))
+        return fee, worker_amt
+
+
+class DigitalWorkerBankAccount(models.Model):
+    """NUBAN bank account for Flutterwave payouts to a digital worker."""
+
+    id             = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    worker         = models.OneToOneField(
+        DigitalWorkerProfile, on_delete=models.CASCADE, related_name='bank_account',
+    )
+    account_name   = models.CharField(max_length=200)
+    account_number = models.CharField(max_length=10)
+    bank_code      = models.CharField(max_length=10)
+    bank_name      = models.CharField(max_length=120)
+    created_at     = models.DateTimeField(auto_now_add=True)
+    updated_at     = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Digital Worker Bank Account'
+
+    def __str__(self):
+        masked = f'****{self.account_number[-4:]}' if len(self.account_number) >= 4 else '****'
+        return f'{self.worker.user.username} — {self.bank_name} {masked}'
+
+
+class DigitalDispute(models.Model):
+    """Dispute raised on a funded/in-review DigitalMilestone."""
+
+    class Resolution(models.TextChoices):
+        PENDING              = 'pending',              'Pending'
+        RELEASED_TO_WORKER   = 'released_to_worker',   'Released to Worker'
+        REFUNDED_TO_EMPLOYER = 'refunded_to_employer', 'Refunded to Employer'
+
+    id              = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    milestone       = models.OneToOneField(
+        DigitalMilestone, on_delete=models.PROTECT, related_name='dispute',
+    )
+    raised_by       = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+        related_name='digital_disputes_raised',
+    )
+    reason          = models.TextField()
+    resolution      = models.CharField(
+        max_length=30, choices=Resolution.choices, default=Resolution.PENDING,
+    )
+    resolution_note = models.TextField(blank=True)
+    resolved_by     = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='digital_disputes_resolved',
+    )
+    resolved_at     = models.DateTimeField(null=True, blank=True)
+    created_at      = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'Digital Dispute'
+
+    def __str__(self):
+        return f'DigitalDispute: {self.milestone.title} [{self.resolution}]'
+
+

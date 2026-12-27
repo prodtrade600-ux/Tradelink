@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ category.name }} Jobs — TradeLink NG{% endblock %}
+{% block meta_description %}Browse verified {{ category.name }} jobs and skilled {{ category.name|lower }} technicians across Nigeria on TradeLink NG.{% endblock %}
 {% block nav_trades %}active{% endblock %}
 
 {% block extra_head %}
@@ -158,7 +159,7 @@
     border: 1px solid var(--border-subtle);
   }
   .page-btn:hover { background: var(--surface-2); border-color: var(--border-strong); color: var(--text-1); }
-  .page-btn.active { background: linear-gradient(135deg,var(--amber),var(--orange)); color: #0C0A08; border-color: transparent; }
+  .page-btn.active { background: linear-gradient(135deg,var(--amber),var(--orange)); color: #090B10; border-color: transparent; }
   .page-btn.disabled { opacity: 0.35; pointer-events: none; }
 
   /* ===== WORKERS SIDEBAR BLOCK ===== */
@@ -193,7 +194,7 @@
     width: 38px; height: 38px; border-radius: 50%;
     background: linear-gradient(135deg,var(--amber),var(--orange));
     display: flex; align-items: center; justify-content: center;
-    font-size: 0.8rem; font-weight: 800; color: #0C0A08;
+    font-size: 0.8rem; font-weight: 800; color: #090B10;
     flex-shrink: 0;
   }
   .wm-info { min-width: 0; flex: 1; }
@@ -479,6 +480,23 @@
                       transition:var(--t);">
               View all trades <i class="fas fa-arrow-right" style="font-size:0.7rem;"></i>
             </a>
+          </div>
+        {% endif %}
+
+        {% if top_states %}
+          <div class="sidebar-card">
+            <div class="sidebar-title">
+              <p class="eyebrow" style="margin-bottom:8px;">Local Directory</p>
+              {{ category.name }}s by State
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+              {% for state_code, state_label in top_states %}
+                <a href="{% url 'marketplace:trade_state_landing' trade_slug=category.slug state_slug=state_code %}"
+                   style="font-size:0.8rem;padding:6px 12px;border-radius:999px;border:1px solid var(--border);color:var(--text-2);text-decoration:none;transition:var(--t);">
+                  {{ state_label }}
+                </a>
+              {% endfor %}
+            </div>
           </div>
         {% endif %}
 

@@ -1,0 +1,126 @@
+{% extends "digital_skills/dg_base.html" %}
+{% load humanize %}
+
+{% block title %}Hire Verified {{ category.name }} Specialists{% if state_name %} in {{ state_name }}{% endif %} | TradeLink NG{% endblock %}
+{% block meta_description %}Hire vetted Nigerian {{ category.name|lower }} professionals{% if state_name %} in {{ state_name }}{% endif %} and browse active {{ category.name|lower }} gigs on TradeLink NG. Upload your CV for instant AI skill matching.{% endblock %}
+{% block og_title %}{{ category.name }} Talent &amp; Gigs{% if state_name %} in {{ state_name }}{% endif %} — TradeLink NG{% endblock %}
+{% block meta_robots %}{% if is_thin %}noindex,follow{% else %}index,follow{% endif %}{% endblock %}
+
+{% block dg_head %}
+<style>
+  .dg-local-grid { display: grid; grid-template-columns: 1fr 310px; gap: 28px; }
+  @media (max-width: 960px) { .dg-local-grid { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block dg_content %}
+<section style="padding: calc(var(--nav-h) + 44px) 0 32px; border-bottom: 1px solid var(--border);">
+  <div class="container">
+    <nav style="display:flex;flex-wrap:wrap;gap:8px;font-size:0.85rem;color:var(--text-3);margin-bottom:14px;" aria-label="Breadcrumb">
+      <a href="{% url 'home' %}" style="color:var(--text-2);text-decoration:none;">Home</a>
+      <span>/</span>
+      <a href="{% url 'digital:directory' %}" style="color:var(--text-2);text-decoration:none;">Digital Talent</a>
+      <span>/</span>
+      <a href="{% url 'digital:category_landing' category_slug=category.slug %}" style="color:var(--text-2);text-decoration:none;">{{ category.name }}</a>
+      {% if state_name %}
+        <span>/</span>
+        <span>{{ state_name }}</span>
+      {% endif %}
+    </nav>
+
+    <h1 style="font-size: clamp(1.8rem, 3.2vw, 2.5rem); margin: 0 0 12px;">
+      Hire Verified {{ category.name }} Talent{% if state_name %} in {{ state_name }}, Nigeria{% endif %}
+    </h1>
+    <p style="max-width: 68ch; color: var(--text-2); margin: 0 0 20px;">
+      Browse vetted Nigerian {{ category.name|lower }} specialists and remote or hybrid gigs{% if state_name %} around {{ state_name }}{% endif %}. Graduates and specialists can upload a CV to get instant AI gig recommendations.
+    </p>
+    <div style="display:flex; flex-wrap:wrap; gap:12px;">
+      <a href="{% url 'digital:gig_create' %}" class="btn btn-primary">Post a {{ category.name }} Gig</a>
+      <a href="{% url 'digital:cv_upload' %}" class="btn btn-ghost">Upload CV for AI Job Matching</a>
+    </div>
+  </div>
+</section>
+
+<div class="container" style="padding: 36px 0 64px;">
+  {% if sub_skills %}
+    <div style="margin-bottom: 28px;">
+      <h2 style="font-size: 1.05rem; margin: 0 0 10px;">In-Demand {{ category.name }} Skills</h2>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        {% for skill in sub_skills %}
+          <a href="{% url 'digital:directory' %}?category={{ category.slug }}&amp;q={{ skill.name|urlencode }}"
+             style="font-size:0.82rem;padding:6px 12px;border-radius:999px;border:1px solid var(--border);color:var(--text-2);text-decoration:none;">
+            {{ skill.name }}
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="dg-local-grid">
+    <div>
+      <h2 style="font-size: 1.25rem; margin: 0 0 14px;">Active {{ category.name }} Gigs ({{ gigs|length }})</h2>
+      {% for gig in gigs %}
+        <article style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+            <h3 style="margin:0;font-size:1.08rem;">
+              <a href="{{ gig.get_absolute_url }}" style="color:var(--text-1);text-decoration:none;">{{ gig.title }}</a>
+            </h3>
+            {% if gig.budget_display %}
+              <strong style="color:var(--dg-v);font-size:0.92rem;">{{ gig.budget_display }}</strong>
+            {% endif %}
+          </div>
+          <p style="margin:6px 0 10px;font-size:0.86rem;color:var(--text-3);">
+            {% if gig.work_type == 'remote' %}Remote{% else %}{{ gig.get_state_display|default:"Nigeria" }}{% endif %} &middot; {{ gig.get_work_type_display }}
+          </p>
+          <p style="margin:0 0 10px;font-size:0.92rem;color:var(--text-2);">{{ gig.description|striptags|truncatewords:26 }}</p>
+          <a href="{{ gig.get_absolute_url }}" style="color:var(--dg-v);font-size:0.86rem;font-weight:600;text-decoration:none;">View Gig &rarr;</a>
+        </article>
+      {% empty %}
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:16px;">
+          <p style="margin:0;color:var(--text-2);">No open {{ category.name|lower }} gigs{% if state_name %} in {{ state_name }}{% endif %} yet. <a href="{% url 'digital:gig_create' %}">Post a gig</a> or browse specialists below.</p>
+        </div>
+      {% endfor %}
+
+      <h2 style="font-size: 1.25rem; margin: 28px 0 14px;">Verified {{ category.name }} Professionals ({{ workers|length }})</h2>
+      {% for profile in workers %}
+        <article style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:12px;">
+            {% if profile.user.image %}
+              <img src="{{ profile.user.image.url }}" alt="{{ profile.user.get_full_name|default:profile.user.username }}" width="48" height="48" loading="lazy" decoding="async" style="width:48px;height:48px;border-radius:50%;object-fit:cover;">
+            {% endif %}
+            <div>
+              <h3 style="margin:0 0 4px;font-size:1.02rem;">
+                <a href="{{ profile.get_absolute_url }}" style="color:var(--text-1);text-decoration:none;">
+                  {{ profile.user.get_full_name|default:profile.user.username }}
+                </a>
+              </h3>
+              <p style="margin:0;font-size:0.84rem;color:var(--text-3);">
+                {{ profile.headline|default:category.name }} &middot; {{ profile.get_state_display|default:"Remote / Nigeria" }}
+              </p>
+            </div>
+          </div>
+          <a href="{{ profile.get_absolute_url }}" class="btn btn-ghost" style="padding:8px 14px;font-size:0.85rem;">View Profile</a>
+        </article>
+      {% empty %}
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;">
+          <p style="margin:0;color:var(--text-2);">No listed specialists in this view yet. <a href="{% url 'digital:directory' %}">Explore the full Digital Talent Directory</a>.</p>
+        </div>
+      {% endfor %}
+    </div>
+
+    <aside>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;">
+        <h2 style="margin:0 0 8px;font-size:1.05rem;">Browse {{ category.name }} by State</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+          {% for state_code, state_label in top_states %}
+            <a href="{% url 'digital:category_state_landing' category_slug=category.slug state_slug=state_code %}"
+               style="font-size:0.82rem;padding:6px 12px;border-radius:999px;border:1px solid var(--border);color:var(--text-2);text-decoration:none;">
+              {{ state_label }}
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

@@ -5,16 +5,24 @@ Django Admin registration for the digital_skills app.
 """
 
 from django.contrib import admin
+from django.utils.html import format_html
+
 from .models import (
+    CVUpload,
+    DigitalApplication,
+    DigitalGig,
+    DigitalMatchScore,
+    DigitalPortfolioItem,
     DigitalSkillCategory,
     DigitalSubSkill,
     DigitalWorkerProfile,
-    DigitalWorkerSubSkill,
-    DigitalPortfolioItem,
-    DigitalGig,
-    DigitalApplication,
-    SavedDigitalGig,
     DigitalWorkerReview,
+    DigitalWorkerSubSkill,
+    SavedDigitalGig,
+    DigitalContract,
+    DigitalMilestone,
+    DigitalWorkerBankAccount,
+    DigitalDispute,
 )
 
 
@@ -95,23 +103,105 @@ class DigitalGigAdmin(admin.ModelAdmin):
     list_filter    = ('status', 'budget_type', 'work_type', 'category')
     search_fields  = ('title', 'description', 'employer__company_name')
     list_editable  = ('status',)
-    readonly_fields = ('views_count', 'applications_count', 'created', 'updated')
+    readonly_fields = ('views_count', 'applications_count', 'text_embedding_updated', 'created', 'updated')
+
+
+# ── AI Match Score ────────────────────────────────────────────────────────────
+
+@admin.register(DigitalMatchScore)
+class DigitalMatchScoreAdmin(admin.ModelAdmin):
+    list_display    = ('worker', 'gig', 'score_bar', 'is_applied', 'computed_at')
+    list_filter     = ('is_applied', 'gig__category', 'gig__status')
+    search_fields   = ('worker__user__username', 'gig__title')
+    readonly_fields = (
+        'worker', 'gig', 'score', 'text_score', 'skill_score',
+        'location_score', 'experience_score', 'rating_score',
+        'verification_bonus', 'is_applied', 'computed_at',
+    )
+    ordering        = ('-score',)
+
+    def has_add_permission(self, request):
+        return False
+
+    @admin.display(description='Score')
+    def score_bar(self, obj):
+        pct   = int(obj.score * 100)
+        color = '#10B981' if pct >= 80 else '#4F46E5' if pct >= 60 else '#EF4444'
+        return format_html(
+            '<div style="width:80px;background:#1E293B;border-radius:4px;display:inline-block;">'
+            '<div style="width:{pct}%;background:{color};height:8px;border-radius:4px;"></div>'
+            '</div> {pct}%',
+            pct=pct, color=color,
+        )
 
 
 # ── Application ───────────────────────────────────────────────────────────────
 
 @admin.register(DigitalApplication)
 class DigitalApplicationAdmin(admin.ModelAdmin):
-    list_display   = ('worker', 'gig', 'status', 'proposed_rate', 'created')
-    list_filter    = ('status',)
-    search_fields  = ('worker__user__username', 'gig__title')
-    list_editable  = ('status',)
+    list_display    = ('worker', 'gig', 'status', 'ai_match_score', 'proposed_rate', 'created')
+    list_filter     = ('status',)
+    search_fields   = ('worker__user__username', 'gig__title')
+    list_editable   = ('status',)
+    readonly_fields = ('ai_match_score', 'created', 'updated')
 
 
 # ── Review ────────────────────────────────────────────────────────────────────
 
 @admin.register(DigitalWorkerReview)
 class DigitalWorkerReviewAdmin(admin.ModelAdmin):
-    list_display = ('worker', 'reviewer', 'rating', 'is_public', 'created')
-    list_filter  = ('rating', 'is_public')
+    list_display  = ('worker', 'reviewer', 'rating', 'is_public', 'created')
+    list_filter   = ('rating', 'is_public')
     search_fields = ('worker__user__username', 'reviewer__username')
+
+
+# ── CV Upload & OCR ───────────────────────────────────────────────────────────
+
+@admin.register(CVUpload)
+class CVUploadAdmin(admin.ModelAdmin):
+    list_display    = ('worker', 'original_filename', 'extraction_method', 'status',
+                       'applied_to_profile', 'uploaded_at', 'parsed_at')
+    list_filter     = ('status', 'extraction_method', 'applied_to_profile')
+    search_fields   = ('worker__user__username', 'worker__user__email', 'original_filename')
+    readonly_fields = ('extraction_method', 'raw_text', 'parsed_data',
+                       'uploaded_at', 'updated_at', 'parsed_at', 'error_msg')
+    actions         = ['rerun_cv_parsing']
+
+    @admin.action(description='Re-run OCR & CV parsing for selected uploads')
+    def rerun_cv_parsing(self, request, queryset):
+        from digital_skills.tasks import process_cv_upload
+        ok = 0
+        for cv in queryset:
+            if process_cv_upload(str(cv.pk)):
+                ok += 1
+        self.message_user(request, f'Re-processed {ok} of {queryset.count()} CV uploads.')
+
+
+# ── Digital Escrow ────────────────────────────────────────────────────────────
+
+@admin.register(DigitalContract)
+class DigitalContractAdmin(admin.ModelAdmin):
+    list_display = ('title', 'employer', 'worker', 'status', 'platform_fee_pct', 'created_at')
+    list_filter = ('status',)
+    search_fields = ('title', 'employer__company_name', 'worker__user__username')
+
+
+@admin.register(DigitalMilestone)
+class DigitalMilestoneAdmin(admin.ModelAdmin):
+    list_display = ('title', 'contract', 'amount', 'platform_fee_amount', 'worker_amount', 'status', 'created_at')
+    list_filter = ('status',)
+    search_fields = ('title', 'flutterwave_payment_ref', 'contract__title')
+
+
+@admin.register(DigitalWorkerBankAccount)
+class DigitalWorkerBankAccountAdmin(admin.ModelAdmin):
+    list_display = ('worker', 'bank_name', 'account_name', 'updated_at')
+    search_fields = ('worker__user__username', 'account_name')
+
+
+@admin.register(DigitalDispute)
+class DigitalDisputeAdmin(admin.ModelAdmin):
+    list_display = ('milestone', 'raised_by', 'resolution', 'created_at', 'resolved_at')
+    list_filter = ('resolution',)
+
+

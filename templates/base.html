@@ -1,4 +1,4 @@
-﻿{% load static %}
+﻿{% load static seo_tags %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -13,10 +13,41 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>{% block title %}TradeLink NG — Nigeria's Skilled Trades Platform{% endblock %}</title>
 
+  {% block seo_head %}
+  <meta name="description" content="{% block meta_description %}Find verified artisans, digital skilled workers, and trade tools across Nigeria. AI-powered job matching with secure escrow on TradeLink NG.{% endblock %}">
+  <meta name="robots" content="{% block meta_robots %}index,follow{% endblock %}">
+  <link rel="canonical" href="{% block canonical %}{% if canonical_url %}{{ canonical_url }}{% else %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% endif %}{% endblock %}">
+  {% block og_tags %}
+  <meta property="og:site_name" content="TradeLink NG">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{% block og_title %}TradeLink NG — Nigeria's Skilled Trades Platform{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}Find verified artisans, digital skilled workers, and trade tools across Nigeria. AI-powered job matching with secure escrow on TradeLink NG.{% endblock %}">
+  <meta property="og:url" content="{% if canonical_url %}{{ canonical_url }}{% else %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% endif %}">
+  <meta property="og:image" content="{% block og_image %}{{ request.scheme }}://{{ request.get_host }}{% static 'icons/og-default.webp' %}{% endblock %}">
+  {% endblock %}
+  {% block twitter_tags %}
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{% block twitter_title %}TradeLink NG — Nigeria's Skilled Trades Platform{% endblock %}">
+  <meta name="twitter:description" content="{% block twitter_description %}Find verified artisans, digital skilled workers, and trade tools across Nigeria.{% endblock %}">
+  <meta name="twitter:image" content="{% block twitter_image %}{{ request.scheme }}://{{ request.get_host }}{% static 'icons/og-default.webp' %}{% endblock %}">
+  {% endblock %}
+  {% endblock %}
+
+  {% block structured_data %}
+  {% if structured_data %}
+    {% for ld in structured_data %}
+      {% json_ld_tag ld %}
+    {% endfor %}
+  {% endif %}
+  {% endblock %}
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,700;0,9..144,800;0,9..144,900;1,9..144,700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Outfit:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Outfit:wght@400;500;600;700&display=swap"></noscript>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"></noscript>
 
   <!-- Favicon -->
   <link rel="icon" type="image/x-icon" href="{% static 'favicon/favicon.ico' %}">
@@ -30,970 +61,14 @@
 
   {% block extra_head %}{% endblock %}
 
-  <style>
-    /* =====================================================
-       TRADELINK NG — BASE STYLESHEET
-    ===================================================== */
-
-    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-
-    html {
-      scroll-behavior: smooth;
-      overflow-x: hidden;
-    }
-
-    :root {
-      --bg-base:        #F8F5F0;
-      --bg-raised:      #FFFFFF;
-      --bg-card:        #FFFFFF;
-      --amber:          #D97706;
-      --amber-light:    #F59E0B;
-      --amber-dark:     #B45309;
-      --orange:         #EA580C;
-      --emerald:        #059669;
-      --sky:            #0284C7;
-      --surface-1:      rgba(217,119,6,0.07);
-      --surface-2:      rgba(217,119,6,0.13);
-      --border-subtle:  rgba(217,119,6,0.16);
-      --border-strong:  rgba(217,119,6,0.36);
-      --text-1:         #1C1009;
-      --text-2:         #4B3A1F;
-      --text-3:         #7C6040;
-      --nav-h:          72px;
-      --r-xl:           24px;
-      --r-lg:           16px;
-      --r-md:           10px;
-      --r-sm:           6px;
-      --r-pill:         100px;
-      --shadow-sm:      0 2px 8px rgba(0,0,0,0.08);
-      --shadow-md:      0 8px 32px rgba(0,0,0,0.10);
-      --shadow-lg:      0 24px 64px rgba(0,0,0,0.14);
-      --shadow-amber:   0 8px 32px rgba(217,119,6,0.20);
-      --ease:           cubic-bezier(0.4,0,0.2,1);
-      --t:              all 0.28s cubic-bezier(0.4,0,0.2,1);
-
-      /* Verification badge colours */
-      --ver-blue:  #1D4ED8;
-      --ver-gold:  #D97706;
-      --ver-green: #059669;
-      --ver-grey:  #6B7280;
-    }
-
-    body {
-      font-family: 'Outfit', sans-serif;
-      font-size: 16px;
-      line-height: 1.6;
-      color: var(--text-1);
-      background: var(--bg-base);
-      min-height: 100vh;
-      overflow-x: hidden;
-    }
-
-    body::before {
-      content: '';
-      position: fixed; inset: 0;
-      background:
-        radial-gradient(ellipse 80% 60% at 10% 0%, rgba(217,119,6,0.07) 0%, transparent 60%),
-        radial-gradient(ellipse 60% 50% at 90% 100%, rgba(234,88,12,0.05) 0%, transparent 55%),
-        radial-gradient(ellipse 50% 40% at 50% 50%, rgba(5,150,105,0.03) 0%, transparent 60%);
-      pointer-events: none; z-index: 0;
-    }
-
-    /* ========== NAVBAR ========== */
-    /*
-     * ROOT FIX FOR DROPDOWN CLIPPING:
-     * backdrop-filter on a position:fixed element creates a new stacking /
-     * compositing layer in Blink & WebKit.  Even with overflow:visible that
-     * layer clips absolutely-positioned children that overflow the navbar
-     * height — which is exactly why the nd-panel items disappear when the
-     * user is logged in (more buttons → tighter layout → clip kicks in).
-     *
-     * Solution: strip backdrop-filter / background from .navbar itself and
-     * move them onto a ::before pseudo-element.  The navbar element keeps
-     * NO context-creating properties, so .nd-panel can freely overflow it.
-     */
-    .navbar {
-      position: fixed; top: 0; left: 0; right: 0;
-      height: var(--nav-h); z-index: 1000;
-      display: flex; align-items: center;
-      justify-content: center;
-      padding: 0 clamp(16px,5vw,64px);
-      /* NO background / backdrop-filter here — moved to ::before */
-      border-bottom: 1px solid rgba(217,119,6,0.18);
-      transition: border-color 0.28s var(--ease);
-      overflow: visible; /* never clip dropdown children */
-    }
-    /* Glassmorphism blur on a pseudo-element — keeps the navbar element itself
-       free of context-creating properties so .nd-panel can overflow freely */
-    .navbar::before {
-      content: '';
-      position: absolute; inset: 0;
-      background: rgba(255,251,245,0.85);
-      backdrop-filter: blur(22px) saturate(160%);
-      -webkit-backdrop-filter: blur(22px) saturate(160%);
-      z-index: 0; /* above body::before glow (z:0), below nav content */
-      transition: background 0.28s var(--ease);
-      pointer-events: none;
-    }
-    .navbar.scrolled {
-      border-bottom-color: var(--border-strong);
-      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
-    }
-    .navbar.scrolled::before {
-      background: rgba(255,251,245,0.98);
-    }
-
-    /* Nav inner: constrain all nav content to max-width on ultra-wide screens */
-    .nav-inner {
-      position: relative; z-index: 1; /* above navbar::before glass layer */
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      width: 100%;
-      max-width: 1400px;
-      margin: 0 auto;
-      gap: 16px;
-    }
-    .nav-inner > * { position: relative; z-index: 1; }
-
-    .nav-logo {
-      font-family: 'Fraunces', serif; font-weight: 800; font-size: 1.45rem;
-      letter-spacing: -0.5px; color: var(--text-1);
-      text-decoration: none; display: flex; align-items: center; gap: 10px;
-      flex-shrink: 0; /* stop logo from shrinking */
-    }
-    .logo-mark-img {
-      width: 36px; height: 36px; object-fit: contain; flex-shrink: 0;
-      border-radius: 8px;
-      box-shadow: 0 4px 16px rgba(217,119,6,0.28);
-    }
-    .logo-ng {
-      background: linear-gradient(to right,
-        #008751 0%, #008751 33%,
-        #FFFFFF 33%, #FFFFFF 67%,
-        #008751 67%, #008751 100%);
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
-      color: transparent;
-    }
-
-    .nav-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    .nav-links {
-      display: flex; align-items: center; gap: 3px; list-style: none;
-      overflow: visible; /* ensure dropdown panels aren't clipped */
-      flex: 1 1 auto;    /* fill space between logo and actions */
-      justify-content: center; /* centre the nav items */
-      flex-wrap: nowrap;
-      min-width: 0;
-    }
-    .nav-links > li {
-      flex-shrink: 0;
-      white-space: nowrap;
-      display: inline-flex;
-      align-items: center;
-    }
-    .nav-links > li > a {
-      font-size: 0.855rem; font-weight: 500; color: var(--text-2);
-      text-decoration: none; padding: 7px 11px;
-      border-radius: var(--r-md); transition: var(--t);
-      display: inline-flex; align-items: center; gap: 5px;
-      white-space: nowrap;
-    }
-    .nav-links > li > a:hover { color: var(--text-1); background: var(--surface-1); }
-    .nav-links > li > a.active { color: var(--amber); background: var(--surface-1); }
-
-    /* ── NAV DROPDOWN SYSTEM ── */
-    .nav-dropdown { position: relative; display: inline-flex; align-items: center; flex-shrink: 0; }
-    .nav-dropdown-trigger {
-      display: inline-flex; align-items: center; gap: 5px;
-      font-size: 0.855rem; font-weight: 500; color: var(--text-2);
-      text-decoration: none; padding: 7px 11px;
-      border-radius: var(--r-md); transition: var(--t); cursor: pointer; white-space: nowrap;
-    }
-    .nav-dropdown-trigger .nd-arrow {
-      font-size: 0.6rem; transition: transform 0.22s ease; color: var(--text-3); margin-left: 1px;
-    }
-    .nav-dropdown:hover .nav-dropdown-trigger { color: var(--text-1); background: var(--surface-1); }
-    .nav-dropdown:hover .nd-arrow { transform: rotate(180deg); color: var(--amber); }
-
-    /* Base dropdown panel */
-    .nd-panel {
-      position: absolute; top: calc(100% + 10px); left: 0;
-      background: rgba(255,251,245,0.98);
-      backdrop-filter: blur(28px) saturate(180%);
-      -webkit-backdrop-filter: blur(28px) saturate(180%);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--r-xl); padding: 10px;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.12), 0 0 0 1px rgba(217,119,6,0.08);
-      opacity: 0; visibility: hidden;
-      transform: translateY(12px) scale(0.98);
-      transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
-      z-index: 1050; pointer-events: none;
-      min-width: 220px;
-    }
-    .nav-dropdown:hover .nd-panel {
-      opacity: 1; visibility: visible; transform: translateY(0) scale(1); pointer-events: auto;
-    }
-
-    /* Standard dropdown items */
-    .nd-item {
-      display: flex; align-items: center; gap: 11px;
-      padding: 10px 13px; border-radius: var(--r-lg);
-      color: var(--text-2); text-decoration: none;
-      font-size: 0.855rem; font-weight: 500;
-      transition: var(--t); position: relative;
-    }
-    .nd-item:hover { color: var(--text-1); background: var(--surface-1); transform: translateX(3px); }
-    .nd-item.active { color: var(--amber); background: var(--surface-1); }
-    .nd-item-icon {
-      width: 30px; height: 30px; border-radius: 8px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 0.8rem; flex-shrink: 0;
-      background: var(--surface-1); border: 1px solid var(--border-subtle);
-      transition: var(--t); color: var(--amber);
-    }
-    .nd-item:hover .nd-item-icon { background: var(--surface-2); border-color: var(--border-strong); }
-    .nd-item-text strong { display: block; font-size: 0.855rem; font-weight: 600; color: inherit; line-height: 1.2; margin-bottom: 1px; }
-    .nd-item-text span { font-size: 0.76rem; color: var(--text-3); font-weight: 400; line-height: 1.2; }
-    .nd-sep { height: 1px; background: var(--border-subtle); margin: 6px 0; }
-    .nd-label {
-      font-size: 0.65rem; font-weight: 700; letter-spacing: 1.8px;
-      text-transform: uppercase; color: var(--text-3); padding: 6px 13px 2px;
-    }
-
-    /* Wide 2-col panels */
-    .nd-panel-wide {
-      min-width: 420px;
-      display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 12px;
-    }
-    .nd-col-label {
-      grid-column: span 2; font-size: 0.65rem; font-weight: 700;
-      letter-spacing: 1.8px; text-transform: uppercase; color: var(--text-3); padding: 2px 6px 6px;
-    }
-
-    /* CTA strip at bottom of dropdown */
-    .nd-cta {
-      margin: 6px 0 0;
-      padding: 10px 13px;
-      background: linear-gradient(135deg, rgba(217,119,6,0.07), rgba(234,88,12,0.05));
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--r-lg);
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      text-decoration: none; transition: var(--t);
-    }
-    .nd-cta:hover { border-color: var(--border-strong); background: rgba(217,119,6,0.10); }
-    .nd-cta-text { font-size: 0.82rem; font-weight: 600; color: var(--text-1); }
-    .nd-cta-text span { display: block; font-size: 0.72rem; color: var(--text-3); font-weight: 400; }
-    .nd-cta-arrow { color: var(--amber); font-size: 0.75rem; }
-
-    .nav-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; min-width: 0; }
-
-    /* ── NAV USER GREETING ── */
-    .nav-username {
-      font-size: 0.9rem; font-weight: 500; color: var(--text-2);
-      /* FIX: prevent an overly long username blowing out the navbar */
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      max-width: 140px;
-    }
-
-    /* ── SIGNOUT FORM ── */
-    .signout-form { margin: 0; padding: 0; }
-    .signout-form .btn { cursor: pointer; font-family: 'Outfit', sans-serif; }
-
-    .nav-hamburger {
-      display: none; flex-direction: column; gap: 5px;
-      cursor: pointer; padding: 8px; border: none;
-      background: none; color: var(--text-1);
-      flex-shrink: 0;
-    }
-    .nav-hamburger span {
-      display: block; width: 22px; height: 2px;
-      background: var(--text-1); border-radius: 2px; transition: var(--t);
-    }
-
-    /* ── MOBILE DASHBOARD BUTTON ON NAVBAR ── */
-    .mobile-dash-btn {
-      display: none;
-      align-items: center;
-      gap: 6px;
-      padding: 7px 14px;
-      border-radius: var(--r-pill);
-      background: linear-gradient(135deg, var(--amber), var(--orange));
-      color: #FFFFFF;
-      font-size: 0.82rem;
-      font-weight: 700;
-      text-decoration: none;
-      box-shadow: 0 2px 10px rgba(217,119,6,0.22);
-      transition: var(--t);
-      white-space: nowrap;
-    }
-    .mobile-dash-btn:hover {
-      filter: brightness(1.1);
-      transform: translateY(-1px);
-    }
-    .mobile-dash-btn i {
-      font-size: 0.8rem;
-    }
-
-    .mobile-menu {
-      position: fixed; top: var(--nav-h); left: 0; right: 0;
-      background: rgba(255,251,245,0.99); backdrop-filter: blur(24px);
-      border-bottom: 1px solid var(--border-subtle);
-      padding: 16px clamp(14px,4vw,32px) 24px;
-      display: none; flex-direction: column; gap: 4px; z-index: 999;
-      width: 100%; max-width: 100vw; overflow-x: hidden;
-      max-height: calc(100vh - var(--nav-h));
-      overflow-y: auto;
-    }
-    .mobile-menu.open { display: flex; }
-
-    /* Mobile user card */
-    .mobile-user-card {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 12px 16px;
-      border-radius: var(--r-lg);
-      background: var(--surface-1);
-      border: 1px solid var(--border-subtle);
-      margin-bottom: 10px;
-    }
-    .m-user-avatar {
-      font-size: 1.8rem;
-      color: var(--amber);
-      line-height: 1;
-      flex-shrink: 0;
-    }
-    .m-user-info {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-    }
-    .m-user-info strong {
-      font-size: 0.92rem;
-      color: var(--text-1);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .m-user-info span {
-      font-size: 0.74rem;
-      color: var(--text-3);
-    }
-
-    /* Mobile regular nav link */
-    .m-nav-link {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-size: 0.95rem;
-      font-weight: 500;
-      color: var(--text-2);
-      text-decoration: none;
-      padding: 11px 14px;
-      border-radius: var(--r-md);
-      transition: var(--t);
-    }
-    .m-nav-link i {
-      font-size: 0.9rem;
-      color: var(--amber);
-      width: 20px;
-      text-align: center;
-      flex-shrink: 0;
-    }
-    .m-nav-link:hover, .m-nav-link.active {
-      color: var(--text-1);
-      background: var(--surface-1);
-    }
-
-    /* Mobile Accordion Dropdowns */
-    .m-dropdown {
-      display: flex;
-      flex-direction: column;
-      border-radius: var(--r-md);
-      /* overflow: hidden removed — it was clipping expanded accordion content */
-      transition: background 0.22s var(--ease);
-      margin-bottom: 2px;
-    }
-    .m-dropdown-btn {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 11px 14px;
-      background: none;
-      border: none;
-      outline: none;
-      color: var(--text-2);
-      font-family: 'Outfit', sans-serif;
-      font-size: 0.95rem;
-      font-weight: 500;
-      cursor: pointer;
-      border-radius: var(--r-md);
-      transition: var(--t);
-      text-align: left;
-    }
-    .m-dropdown-btn span {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .m-dropdown-btn span i {
-      font-size: 0.9rem;
-      color: var(--amber);
-      width: 20px;
-      text-align: center;
-      flex-shrink: 0;
-    }
-    .m-dropdown-btn .m-arrow {
-      font-size: 0.7rem;
-      color: var(--text-3);
-      transition: transform 0.25s ease;
-    }
-    .m-dropdown-btn:hover,
-    .m-dropdown.open .m-dropdown-btn {
-      color: var(--text-1);
-      background: var(--surface-1);
-    }
-    .m-dropdown.open .m-dropdown-btn .m-arrow {
-      transform: rotate(180deg);
-      color: var(--amber);
-    }
-    .m-dropdown-content {
-      display: none;
-      flex-direction: column;
-      gap: 2px;
-      padding: 4px 8px 8px 36px;
-      background: rgba(217,119,6,0.05);
-      border-radius: 0 0 var(--r-md) var(--r-md);
-    }
-    .m-dropdown.open .m-dropdown-content {
-      display: flex;
-    }
-    .m-dropdown-content a {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 9px 12px;
-      font-size: 0.88rem;
-      font-weight: 500;
-      color: var(--text-2);
-      text-decoration: none;
-      border-radius: var(--r-sm);
-      transition: var(--t);
-    }
-    .m-dropdown-content a i {
-      font-size: 0.82rem;
-      color: var(--amber-light);
-      width: 16px;
-      text-align: center;
-      flex-shrink: 0;
-    }
-    .m-dropdown-content a:hover {
-      color: var(--text-1);
-      background: var(--surface-1);
-    }
-
-    .mobile-menu .m-actions {
-      display: flex; gap: 10px; margin-top: 12px; padding-top: 16px;
-      border-top: 1px solid var(--border-subtle);
-      flex-wrap: wrap; /* FIX: wrap so buttons don't overflow on 360px */
-    }
-    .mobile-menu .m-actions .btn { flex: 1; justify-content: center; min-width: 110px; }
-    .mobile-menu .m-actions .signout-form { flex: 1; }
-    .mobile-menu .m-actions .signout-form .btn { width: 100%; }
-
-    /* ========== BUTTONS ========== */
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center;
-      gap: 8px; padding: 10px 22px; border-radius: var(--r-md);
-      font-family: 'Outfit', sans-serif; font-size: 0.9rem; font-weight: 600;
-      cursor: pointer; text-decoration: none; transition: var(--t);
-      border: none; outline: none; white-space: nowrap;
-    }
-    .btn-primary {
-      background: linear-gradient(135deg, var(--amber), var(--orange));
-      color: #FFFFFF; font-weight: 700;
-      box-shadow: 0 4px 20px rgba(217,119,6,0.25);
-    }
-    .btn-primary:hover { box-shadow: var(--shadow-amber); transform: translateY(-1px); filter: brightness(1.05); }
-    .btn-ghost {
-      background: transparent; color: var(--text-2);
-      border: 1px solid var(--border-subtle);
-    }
-    .btn-ghost:hover { background: var(--surface-1); color: var(--text-1); border-color: var(--border-strong); }
-    .btn-outline {
-      background: transparent; color: var(--amber);
-      border: 1px solid var(--border-strong);
-    }
-    .btn-outline:hover { background: var(--surface-1); border-color: var(--amber); }
-    .btn-lg { padding: 14px 32px; font-size: 1rem; border-radius: var(--r-lg); }
-    .btn-sm { padding: 7px 16px; font-size: 0.82rem; }
-
-    /* ========== CARD ========== */
-    .card {
-      background: var(--bg-card); border: 1px solid var(--border-subtle);
-      border-radius: var(--r-xl); transition: var(--t);
-      position: relative; overflow: hidden;
-    }
-    .card::before {
-      content: ''; position: absolute; inset: 0;
-      background: linear-gradient(135deg, var(--surface-1) 0%, transparent 60%);
-      opacity: 0; transition: var(--t); pointer-events: none;
-    }
-    .card:hover {
-      border-color: var(--border-strong); transform: translateY(-3px);
-      box-shadow: 0 20px 48px rgba(0,0,0,0.10), 0 0 0 1px rgba(217,119,6,0.08);
-    }
-    .card:hover::before { opacity: 1; }
-
-    /* ========== FORMS ========== */
-    .form-group { display: flex; flex-direction: column; gap: 8px; }
-    .form-label { font-size: 0.85rem; font-weight: 600; color: var(--text-2); }
-    .input-wrap { position: relative; }
-    .input-icon {
-      position: absolute; left: 14px; top: 50%;
-      transform: translateY(-50%); color: var(--text-3); font-size: 0.9rem; pointer-events: none;
-    }
-    .form-control {
-      width: 100%; padding: 13px 16px;
-      background: #FFFFFF; border: 1px solid var(--border-subtle);
-      border-radius: var(--r-lg); color: var(--text-1);
-      font-family: 'Outfit', sans-serif; font-size: 0.95rem;
-      transition: var(--t); outline: none;
-    }
-    .form-control.has-icon { padding-left: 42px; }
-    .form-control::placeholder { color: var(--text-3); }
-    .form-control:focus {
-      border-color: var(--amber); background: rgba(245,158,11,0.04);
-      box-shadow: 0 0 0 3px rgba(217,119,6,0.15);
-    }
-
-    /* ========== BADGES ========== */
-    .badge {
-      display: inline-flex; align-items: center; gap: 5px;
-      padding: 4px 12px; border-radius: var(--r-pill);
-      font-size: 0.76rem; font-weight: 600; letter-spacing: 0.2px;
-    }
-    .badge-amber  { background: rgba(217,119,6,0.10); color: #92400E; border: 1px solid rgba(245,158,11,0.2); }
-    .badge-orange { background: rgba(234,88,12,0.10); color: #9A3412; border: 1px solid rgba(234,88,12,0.25); }
-    .badge-green  { background: rgba(5,150,105,0.10); color: #065F46; border: 1px solid rgba(5,150,105,0.25); }
-    .badge-sky    { background: rgba(2,132,199,0.10); color: #075985; border: 1px solid rgba(2,132,199,0.25); }
-
-    /* ========== UTILS ========== */
-    .z1 { position: relative; z-index: 1; }
-    /* FIX: tighter min padding so content doesn't bleed on 360px */
-    .container { max-width: 1200px; margin: 0 auto; padding: 0 clamp(16px,4vw,48px); }
-    .eyebrow {
-      display: inline-flex; align-items: center; gap: 8px;
-      font-size: 0.75rem; font-weight: 700; letter-spacing: 2.5px;
-      text-transform: uppercase; color: var(--amber); margin-bottom: 14px;
-    }
-    .eyebrow::before {
-      content: ''; display: block; width: 18px; height: 2px;
-      background: var(--amber); border-radius: 2px;
-    }
-    /* FIX: floor lowered from 2rem → 1.6rem so headings don't overflow at 320px */
-    .section-title {
-      font-family: 'Fraunces', serif;
-      font-size: clamp(1.6rem, 4.5vw, 3.2rem);
-      font-weight: 800; line-height: 1.15; letter-spacing: -1px; margin-bottom: 16px;
-    }
-    .section-sub { color: var(--text-2); font-size: 1.05rem; max-width: 520px; line-height: 1.75; }
-    .amber-text {
-      background: linear-gradient(120deg, var(--amber) 0%, var(--orange) 80%);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-    }
-
-    /* ========== FOOTER ========== */
-    .site-footer {
-      position: relative; z-index: 1;
-      background: var(--bg-raised); border-top: 1px solid var(--border-subtle);
-      /* FIX: tighter horizontal padding on small screens */
-      padding: 72px clamp(16px,5vw,64px) 36px;
-    }
-    .footer-inner {
-      max-width: 1200px; margin: 0 auto;
-      display: grid; grid-template-columns: 2.2fr 1fr 1fr 1fr; gap: 52px;
-    }
-    .footer-desc {
-      color: var(--text-2); font-size: 0.9rem; line-height: 1.75;
-      max-width: 270px; margin-top: 16px;
-    }
-    .footer-col-title {
-      font-family: 'Fraunces', serif; font-size: 0.76rem; font-weight: 700;
-      letter-spacing: 2px; text-transform: uppercase; color: var(--text-3); margin-bottom: 18px;
-    }
-    .footer-links { list-style: none; display: flex; flex-direction: column; gap: 10px; }
-    .footer-links a {
-      color: var(--text-2); text-decoration: none; font-size: 0.9rem;
-      transition: var(--t); display: flex; align-items: center; gap: 8px;
-    }
-    .footer-links a:hover { color: var(--amber); }
-    .footer-links a::before {
-      content: ''; width: 4px; height: 4px; border-radius: 50%;
-      background: var(--border-strong); transition: var(--t); flex-shrink: 0;
-    }
-    .footer-links a:hover::before { background: var(--amber); }
-    .footer-bottom {
-      max-width: 1200px; margin: 48px auto 0; padding-top: 24px;
-      border-top: 1px solid var(--border-subtle);
-      display: flex; justify-content: space-between; align-items: center;
-      flex-wrap: wrap; gap: 16px; font-size: 0.83rem; color: var(--text-3);
-    }
-    .footer-bottom a { color: var(--text-3); text-decoration: none; transition: var(--t); }
-    .footer-bottom a:hover { color: var(--text-2); }
-    .social-row { display: flex; gap: 10px; margin-top: 24px; flex-wrap: wrap; }
-    .social-ico {
-      width: 38px; height: 38px; border-radius: var(--r-md);
-      background: var(--surface-1); border: 1px solid var(--border-subtle);
-      display: flex; align-items: center; justify-content: center;
-      color: var(--text-2); text-decoration: none; font-size: 0.88rem; transition: var(--t);
-    }
-    .social-ico:hover { background: var(--surface-2); color: var(--amber); border-color: var(--border-strong); }
-
-    /* ========== VERIFICATION BADGES & PROMPT ========== */
-    .ver-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: var(--r-pill);
-      font-size: 0.75rem;
-      font-weight: 700;
-      letter-spacing: 0.2px;
-      border: 1px solid transparent;
-      white-space: nowrap;
-    }
-    .ver-badge i {
-      font-size: 0.8rem;
-    }
-    .ver-badge--blue {
-      background: rgba(59, 130, 246, 0.1);
-      color: var(--ver-blue);
-      border-color: rgba(59, 130, 246, 0.2);
-    }
-    .ver-badge--gold {
-      background: rgba(245, 158, 11, 0.1);
-      color: var(--ver-gold);
-      border-color: rgba(245, 158, 11, 0.2);
-    }
-    .ver-badge--green {
-      background: rgba(16, 185, 129, 0.1);
-      color: var(--ver-green);
-      border-color: rgba(16, 185, 129, 0.2);
-    }
-    .ver-badge--grey {
-      background: rgba(107, 114, 128, 0.1);
-      color: var(--ver-grey);
-      border-color: rgba(107, 114, 128, 0.2);
-    }
-
-    /* Verification Prompt Banner */
-    .ver-prompt {
-      position: fixed;
-      bottom: 24px;
-      left: 0;
-      right: 0;
-      width: calc(100% - 32px);
-      max-width: 760px;
-      margin-left: auto;
-      margin-right: auto;
-      z-index: 1100;
-      border-radius: var(--r-lg);
-      padding: 16px 20px;
-      border: 1px solid var(--border-strong);
-      box-shadow: var(--shadow-lg);
-      animation: fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) both;
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-    }
-    .ver-prompt--warn {
-      background: rgba(255,251,235,0.97);
-      border-color: rgba(245, 158, 11, 0.38);
-    }
-    .ver-prompt--info {
-      background: rgba(235,242,255,0.97);
-      border-color: rgba(59, 130, 246, 0.38);
-    }
-    .ver-prompt__inner {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-    }
-    .ver-prompt__icon {
-      font-size: 1.25rem;
-      flex-shrink: 0;
-    }
-    .ver-prompt--warn .ver-prompt__icon { color: var(--ver-gold); }
-    .ver-prompt--info .ver-prompt__icon { color: var(--ver-blue); }
-    .ver-prompt__text {
-      color: var(--text-1);
-      font-size: 0.9rem;
-      line-height: 1.45;
-      flex-grow: 1;
-      min-width: 0;          /* allows flex child to shrink below content size */
-      overflow-wrap: break-word;
-    }
-    .ver-prompt__text strong {
-      color: #fff;
-    }
-    .ver-prompt__cta {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: linear-gradient(135deg, var(--amber), var(--orange));
-      color: #0C0A08;
-      text-decoration: none;
-      padding: 8px 18px;
-      border-radius: var(--r-pill);
-      font-size: 0.82rem;
-      font-weight: 700;
-      transition: var(--t);
-      flex-shrink: 0;
-      white-space: nowrap;
-      border: none;
-      cursor: pointer;
-    }
-    .ver-prompt__cta:hover {
-      filter: brightness(1.08);
-      transform: translateY(-1px);
-    }
-    .ver-prompt__cta--subtle {
-      background: rgba(59, 130, 246, 0.12);
-      color: var(--ver-blue);
-      border: 1px solid rgba(59, 130, 246, 0.25);
-    }
-    .ver-prompt__cta--subtle:hover {
-      background: rgba(59, 130, 246, 0.2);
-      color: #fff;
-      border-color: var(--ver-blue);
-    }
-    .ver-prompt__close {
-      background: none;
-      border: none;
-      color: var(--text-3);
-      cursor: pointer;
-      font-size: 1rem;
-      padding: 4px;
-      transition: var(--t);
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .ver-prompt__close:hover {
-      color: var(--text-1);
-    }
-
-    @media (max-width: 640px) {
-      .ver-prompt {
-        bottom: 16px;
-        padding: 14px 16px;
-      }
-      .ver-prompt__inner {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 12px;
-      }
-      .ver-prompt__close {
-        position: absolute;
-        top: 10px;
-        right: 10px;
-      }
-      .ver-prompt__cta {
-        align-self: flex-start;
-      }
-    }
-
-    /* ========== ANIMATIONS ========== */
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(28px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-    @keyframes float {
-      0%, 100% { transform: translateY(0); }
-      50%       { transform: translateY(-10px); }
-    }
-    @keyframes pulseDot {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(217,119,6,0.4); }
-      50%       { box-shadow: 0 0 0 8px rgba(217,119,6,0); }
-    }
-    .fade-up { animation: fadeUp 0.65s cubic-bezier(0.4,0,0.2,1) both; }
-    .fade-in { animation: fadeIn 0.5s cubic-bezier(0.4,0,0.2,1) both; }
-    .d1{animation-delay:.1s} .d2{animation-delay:.2s} .d3{animation-delay:.3s}
-    .d4{animation-delay:.4s} .d5{animation-delay:.5s} .d6{animation-delay:.6s}
-
-    /* ========== RESPONSIVE ========== */
-
-    /* ── 1360px: condense action labels and tighten nav-links ── */
-    @media (max-width: 1360px) {
-      .navbar { padding: 0 clamp(16px, 2.5vw, 40px); }
-      .nav-links { gap: 1px; }
-      .nav-links > li > a,
-      .nav-dropdown-trigger { padding: 7px 9px; font-size: 0.83rem; }
-      .nav-actions .btn-ghost .btn-label { display: none; }
-      .nav-actions .btn-ghost { padding: 8px 10px; gap: 0; }
-      .nav-actions .nav-username { max-width: 95px; font-size: 0.82rem; }
-    }
-
-    /* ── 1160px: hide Contact; signout icon-only, hide username ── */
-    @media (max-width: 1160px) {
-      .nav-link-tertiary { display: none; }   /* hide Contact */
-      .nav-actions .signout-form .btn .btn-label { display: none; }
-      .nav-actions .signout-form .btn { padding: 8px 10px; gap: 0; }
-      .nav-actions .nav-username { display: none; }
-      .nav-links > li > a,
-      .nav-dropdown-trigger { padding: 6px 8px; font-size: 0.81rem; }
-    }
-
-    /* ── 1024px: hide Blog; 2-col footer ── */
-    @media (max-width: 1024px) {
-      .footer-inner { grid-template-columns: 1fr 1fr; gap: 36px; }
-      .nav-link-secondary { display: none; }  /* hide Blog */
-      .nav-links > li > a,
-      .nav-dropdown-trigger { padding: 6px 7px; font-size: 0.8rem; }
-      .nav-actions { gap: 4px; }
-    }
-
-    /* ── 920px: switch to mobile hamburger ── */
-    @media (max-width: 920px) {
-      .nav-links { display: none; }
-      .nav-actions .btn-ghost,
-      .nav-actions .btn-primary,
-      .nav-actions .nav-username,
-      .nav-actions .signout-form { display: none; }
-      .mobile-dash-btn { display: inline-flex; }
-      .nav-hamburger { display: flex; }
-    }
-    @media (max-width: 560px) {
-      .footer-bottom { flex-direction: column; text-align: center; }
-    }
-    /* FIX: collapse footer to 1-col on very small phones */
-    @media (max-width: 420px) {
-      .footer-inner { grid-template-columns: 1fr; gap: 24px; }
-      .site-footer  { padding-top: 48px; padding-bottom: 28px; }
-    }
-    /* ========== DARK THEME OVERRIDES ========== */
-    [data-theme="dark"] {
-      --bg-base:        #0C0A08;
-      --bg-raised:      #131008;
-      --bg-card:        #181410;
-      --amber:          #F59E0B;
-      --amber-light:    #FCD34D;
-      --amber-dark:     #D97706;
-      --orange:         #F97316;
-      --emerald:        #10B981;
-      --sky:            #38BDF8;
-      --surface-1:      rgba(245,158,11,0.06);
-      --surface-2:      rgba(245,158,11,0.10);
-      --border-subtle:  rgba(245,158,11,0.12);
-      --border-strong:  rgba(245,158,11,0.28);
-      --text-1:         #FAF5EB;
-      --text-2:         rgba(250,245,235,0.72);
-      --text-3:         rgba(250,245,235,0.38);
-      --shadow-sm:      0 2px 8px rgba(0,0,0,0.4);
-      --shadow-md:      0 8px 32px rgba(0,0,0,0.5);
-      --shadow-lg:      0 24px 64px rgba(0,0,0,0.6);
-      --shadow-amber:   0 8px 32px rgba(245,158,11,0.22);
-      --ver-blue:  #3B82F6;
-      --ver-gold:  #F59E0B;
-      --ver-green: #10B981;
-      --ver-grey:  #9CA3AF;
-    }
-
-    /* Dark-only element overrides */
-    [data-theme="dark"] .navbar::before {
-      background: rgba(12,10,8,0.85);
-    }
-    [data-theme="dark"] .navbar.scrolled::before {
-      background: rgba(12,10,8,0.97);
-    }
-    [data-theme="dark"] .navbar {
-      border-bottom-color: rgba(245,158,11,0.12);
-    }
-    [data-theme="dark"] .nd-panel {
-      background: rgba(15,11,8,0.97);
-      box-shadow: 0 20px 60px rgba(0,0,0,0.7), 0 0 0 1px rgba(245,158,11,0.06);
-    }
-    [data-theme="dark"] .mobile-menu {
-      background: rgba(12,10,8,0.98);
-    }
-    [data-theme="dark"] .m-dropdown-content {
-      background: rgba(0,0,0,0.25);
-    }
-    [data-theme="dark"] .form-control {
-      background: rgba(255,255,255,0.04);
-    }
-    [data-theme="dark"] .card:hover {
-      box-shadow: 0 20px 48px rgba(0,0,0,0.4), 0 0 0 1px rgba(245,158,11,0.06);
-    }
-    [data-theme="dark"] .ver-prompt--warn {
-      background: rgba(19,16,8,0.95);
-    }
-    [data-theme="dark"] .ver-prompt--info {
-      background: rgba(8,12,19,0.95);
-    }
-    [data-theme="dark"] .badge-amber  { background: rgba(245,158,11,0.12); color: #FCD34D; border-color: rgba(245,158,11,0.2); }
-    [data-theme="dark"] .badge-orange { background: rgba(249,115,22,0.12); color: #FDA975; border-color: rgba(249,115,22,0.2); }
-    [data-theme="dark"] .badge-green  { background: rgba(16,185,129,0.12); color: #6EE7B7; border-color: rgba(16,185,129,0.2); }
-    [data-theme="dark"] .badge-sky    { background: rgba(56,189,248,0.12); color: #7DD3FC; border-color: rgba(56,189,248,0.2); }
-    [data-theme="dark"] .btn-primary  { color: #0C0A08; }
-    [data-theme="dark"] .mobile-dash-btn { color: #0C0A08; }
-
-    /* ========== THEME TOGGLE BUTTON ========== */
-    .theme-toggle {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 38px;
-      height: 38px;
-      border-radius: var(--r-md);
-      background: var(--surface-1);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-2);
-      cursor: pointer;
-      transition: var(--t);
-      font-size: 1rem;
-      flex-shrink: 0; /* never let theme toggle get pushed off-screen */
-      position: relative;
-      order: 99; /* always last before hamburger */
-    }
-    .theme-toggle:hover {
-      background: var(--surface-2);
-      color: var(--amber);
-      border-color: var(--border-strong);
-      transform: translateY(-1px);
-    }
-    .theme-toggle .tl-icon-sun,
-    .theme-toggle .tl-icon-moon {
-      position: absolute;
-      transition: opacity 0.22s ease, transform 0.22s ease;
-    }
-    /* Light mode: show sun */
-    .theme-toggle .tl-icon-sun  { opacity: 1; transform: scale(1) rotate(0deg); }
-    .theme-toggle .tl-icon-moon { opacity: 0; transform: scale(0.6) rotate(30deg); }
-    /* Dark mode: show moon */
-    [data-theme="dark"] .theme-toggle .tl-icon-sun  { opacity: 0; transform: scale(0.6) rotate(-30deg); }
-    [data-theme="dark"] .theme-toggle .tl-icon-moon { opacity: 1; transform: scale(1) rotate(0deg); }
-  </style>
+  <link rel="stylesheet" href="{% static 'css/tradelink-base.css' %}">
 </head>
 <body>
 
   <nav class="navbar" id="navbar">
     <div class="nav-inner">
     <a href="{% url 'home' %}" class="nav-logo">
-      <img src="{% static 'icons/icon-48.png' %}" alt="TradeLink NG" class="logo-mark-img">
+      <img src="{% static 'icons/icon-48.webp' %}" alt="TradeLink NG" width="36" height="36" decoding="async" class="logo-mark-img">
       TradeLink<span class="logo-ng">NG</span>
     </a>
 
@@ -1147,8 +222,20 @@
                 <div class="nd-item-icon"><i class="fas fa-tachometer-alt" style="color:#8b5cf6;"></i></div>
                 <div class="nd-item-text"><strong>My Dashboard</strong><span>Profile, portfolio & applications</span></div>
               </a>
+              <a href="{% url 'digital:worker_matches' %}" class="nd-item">
+                <div class="nd-item-icon"><i class="fas fa-brain" style="color:#4F46E5;"></i></div>
+                <div class="nd-item-text"><strong>AI Job Matches</strong><span>Gigs matched to your skills</span></div>
+              </a>
+              <a href="{% url 'digital:cv_upload' %}" class="nd-item">
+                <div class="nd-item-icon"><i class="fas fa-file-arrow-up" style="color:#06B6D4;"></i></div>
+                <div class="nd-item-text"><strong>Upload CV (OCR)</strong><span>Auto-fill profile &amp; get recommendations</span></div>
+              </a>
             {% endif %}
             {% if user.account_type == 'employer' %}
+              <a href="{% url 'digital:employer_gigs' %}" class="nd-item">
+                <div class="nd-item-icon"><i class="fas fa-laptop-code" style="color:#4F46E5;"></i></div>
+                <div class="nd-item-text"><strong>My Digital Gigs</strong><span>Applicants &amp; AI-matched talent</span></div>
+              </a>
               <a href="{% url 'digital:gig_create' %}" class="nd-item">
                 <div class="nd-item-icon"><i class="fas fa-plus-circle" style="color:#8b5cf6;"></i></div>
                 <div class="nd-item-text"><strong>Post a Gig</strong><span>Hire a digital freelancer</span></div>
@@ -1279,6 +366,8 @@
     </div>
 
     <a href="{% url 'verify:dashboard' %}" class="m-nav-link"><i class="fas fa-shield-alt"></i> Verification</a>
+    <a href="{% url 'digital:directory' %}" class="m-nav-link"><i class="fas fa-laptop-code"></i> Digital Skills</a>
+    <a href="{% url 'digital:gig_list' %}" class="m-nav-link"><i class="fas fa-bolt"></i> Digital Gigs</a>
     <a href="{% url 'blog:index' %}" class="m-nav-link"><i class="fas fa-rss"></i> Blog</a>
     <a href="{% url 'contacts:contact_us' %}" class="m-nav-link"><i class="fas fa-headset"></i> Contact &amp; Support</a>
 
@@ -1308,63 +397,100 @@
 
   {% block content %}{% endblock %}
 
-  <footer class="site-footer">
-    <div class="footer-inner">
-      <div>
-        <a href="{% url 'home' %}" class="nav-logo" style="text-decoration:none;">
-          <img src="{% static 'icons/icon-48.png' %}" alt="TradeLink NG" class="logo-mark-img">
-          TradeLink<span class="logo-ng">NG</span>
-        </a>
-        <p class="footer-desc">
-          Connecting Nigeria's skilled tradespeople with the clients and businesses who need them.
-          From Lagos to Kano — your skills deserve to be found.
-        </p>
-        <div class="social-row">
-          <a href="#" class="social-ico" aria-label="Twitter/X"><i class="fab fa-x-twitter"></i></a>
-          <a href="#" class="social-ico" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
-          <a href="#" class="social-ico" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
-          <a href="#" class="social-ico" aria-label="WhatsApp"><i class="fab fa-whatsapp"></i></a>
+  <footer class="site-footer hp-footer">
+    <div class="hp-footer-inner">
+      <div class="hp-footer-top">
+        <div>
+          <a href="{% url 'home' %}" class="nav-logo" style="text-decoration:none;margin-bottom:12px;display:inline-flex;">
+            <img src="{% static 'icons/icon-48.webp' %}" alt="TradeLink NG" width="36" height="36" loading="lazy" decoding="async" class="logo-mark-img">
+            TradeLink<span class="logo-ng">NG</span>
+          </a>
+          <p class="footer-desc" style="margin-top:8px;max-width:300px;line-height:1.6;font-size:0.9rem;">
+            Nigeria's AI-powered platform for verified artisans, digital skilled workers, and escrow-protected tools — from Lagos to Kano and remote.
+          </p>
+          <div class="hp-footer-newsletter">
+            <label for="footerJoinEmail">Join Early Users &amp; Get Job Alerts</label>
+            <form method="post" action="{% url 'early_user_subscribe' %}" class="hp-footer-form" id="footerJoinForm">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <input id="footerJoinEmail" type="email" name="email" placeholder="your@email.com" aria-label="Email address" required>
+              <button type="submit" id="footerJoinBtn">Join Free</button>
+            </form>
+            <p id="footerJoinMsg" style="margin-top:8px;font-size:0.8rem;min-height:1em;display:none;"></p>
+          </div>
+          <div class="social-row" style="margin-top:18px;">
+            <a href="{% url 'about' %}" class="social-ico" aria-label="Twitter/X"><i class="fab fa-x-twitter"></i></a>
+            <a href="{% url 'about' %}" class="social-ico" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+            <a href="{% url 'about' %}" class="social-ico" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+            <a href="{% url 'contacts:contact_us' %}" class="social-ico" aria-label="WhatsApp"><i class="fab fa-whatsapp"></i></a>
+          </div>
+        </div>
+
+        <div>
+          <p class="hp-footer-col-title">Artisans &amp; Trades</p>
+          <ul class="hp-footer-links">
+            <li><a href="{% url 'marketplace:job_list' %}">Browse Trade Jobs</a></li>
+            <li><a href="{% url 'marketplace:trade_list' %}">All Trade Categories</a></li>
+            <li><a href="{% url 'marketplace:worker_profile_edit' %}">Build Worker Profile</a></li>
+            <li><a href="{% url 'billing:boost_list' %}">Boost My Profile</a></li>
+            <li><a href="{% url 'billing:service_order' 'trade_id_card' %}">Verified Trade ID Card</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <p class="hp-footer-col-title">Digital Skills</p>
+          <ul class="hp-footer-links">
+            <li><a href="{% url 'digital:gig_list' %}">Browse Digital Gigs</a></li>
+            <li><a href="{% url 'digital:directory' %}">Digital Talent Hub</a></li>
+            <li><a href="{% url 'digital:cv_upload' %}">Upload CV (OCR)</a></li>
+            <li><a href="{% url 'digital:contract_list' %}">Digital Escrow Contracts</a></li>
+            <li><a href="{% url 'billing:service_order' 'cv_polish' %}">CV Polish Service</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <p class="hp-footer-col-title">Employers &amp; Pricing</p>
+          <ul class="hp-footer-links">
+            <li><a href="{% url 'hiring:pricing' %}"><strong>Pricing &amp; Plans</strong></a></li>
+            <li><a href="{% url 'marketplace:job_create' %}">Post a Trade Job</a></li>
+            <li><a href="{% url 'digital:gig_create' %}">Post a Digital Gig</a></li>
+            <li><a href="{% url 'hiring:talent_search' %}">Search Verified Talent</a></li>
+            <li><a href="{% url 'billing:service_order' 'managed_hiring' %}">Managed Hiring</a></li>
+            <li><a href="{% url 'verify:dashboard' %}">NIN / BVN / CAC Verify</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <p class="hp-footer-col-title">Platform</p>
+          <ul class="hp-footer-links">
+            <li><a href="{% url 'mktplace:product_list' %}">Tools Marketplace</a></li>
+            <li><a href="{% url 'mktplace:product_create' %}">Sell Equipment</a></li>
+            <li><a href="{% url 'billing:dashboard' %}">Billing &amp; Boosts</a></li>
+            <li><a href="{% url 'blog:index' %}">Blog &amp; Guides</a></li>
+            <li><a href="{% url 'about' %}">About Us</a></li>
+            <li><a href="{% url 'contacts:contact_us' %}">Help &amp; Support</a></li>
+          </ul>
         </div>
       </div>
-      <div>
-        <p class="footer-col-title">For Workers</p>
-        <ul class="footer-links">
-          <li><a href="{% url 'marketplace:job_list' %}">Browse Jobs</a></li>
-          <li><a href="{% url 'marketplace:worker_profile_edit' %}">Build Profile</a></li>
-          <li><a href="#">Rate Guide</a></li>
-          <li><a href="#">Skills Hub</a></li>
-          <li><a href="#">Success Stories</a></li>
-        </ul>
+
+      <div class="hp-footer-blog-strip">
+        <strong>Explore</strong>
+        <a href="{% url 'marketplace:job_list' %}">Verified Trade Jobs in Nigeria →</a>
+        <a href="{% url 'digital:gig_list' %}">Remote Digital Gigs →</a>
+        <a href="{% url 'hiring:pricing' %}">Employer Plans &amp; Pricing →</a>
+        <a href="{% url 'blog:index' %}">Career &amp; Escrow Guides →</a>
       </div>
-      <div>
-        <p class="footer-col-title">For Employers</p>
-        <ul class="footer-links">
-          <li><a href="{% url 'marketplace:job_create' %}">Post a Job</a></li>
-          <li><a href="{% url 'marketplace:trade_list' %}">Find Talent</a></li>
-          <li><a href="#">Pricing</a></li>
-          <li><a href="#">Verification</a></li>
-          <li><a href="#">Business Account</a></li>
-        </ul>
+
+      <div class="hp-footer-bottom">
+        <span>© {% now "Y" %} TradeLink NG. All rights reserved. Built for Nigeria's workforce 🇳🇬</span>
+        <span style="display:flex;flex-wrap:wrap;gap:18px;">
+          <a href="{% url 'hiring:pricing' %}">Pricing</a>
+          <a href="{% url 'blog:index' %}">Blog</a>
+          <a href="{% url 'privacy_policy' %}">Privacy Policy</a>
+          <a href="{% url 'terms_of_use' %}">Terms of Use</a>
+          <a href="{% url 'contacts:contact_us' %}">Contact</a>
+        </span>
       </div>
-      <div>
-        <p class="footer-col-title">Company</p>
-        <ul class="footer-links">
-          <li><a href="{% url 'about' %}">About Us</a></li>
-          <li><a href="{% url 'contacts:contact_us' %}">Help & Support</a></li>
-          <li><a href="{% url 'blog:index' %}">Blog</a></li>
-          <li><a href="#">Careers</a></li>
-          <li><a href="{% url 'privacy_policy' %}">Privacy Policy</a></li>
-          <li><a href="{% url 'terms_of_use' %}">Terms of Use</a></li>
-        </ul>
-      </div>
-    </div>
-    <div class="footer-bottom">
-      <span>© 2025 TradeLink NG Ltd. All rights reserved. Built in Nigeria 🇳🇬</span>
-      <span style="display:flex;gap:20px;">
-        <a href="{% url 'privacy_policy' %}">Privacy</a>
-        <a href="{% url 'terms_of_use' %}">Terms</a>
-        <a href="{% url 'contacts:contact_us' %}">Contact</a>
-      </span>
     </div>
   </footer>
 
@@ -1429,6 +555,48 @@
       btn.addEventListener('click', function() {
         const current = getTheme();
         applyTheme(current === 'dark' ? 'light' : 'dark');
+      });
+    })();
+
+    // ── FOOTER EARLY-USER & JOB ALERTS FORM (AJAX → Celery) ──
+    (function() {
+      const form = document.getElementById('footerJoinForm');
+      const msg  = document.getElementById('footerJoinMsg');
+      const btn  = document.getElementById('footerJoinBtn');
+      const input = document.getElementById('footerJoinEmail');
+      if (!form || !msg || !btn || !input) return;
+
+      form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const email = input.value.trim();
+        if (!email) return;
+        const origLabel = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Joining...';
+        msg.style.display = 'none';
+
+        fetch(form.action, {
+          method: 'POST',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+          body: new FormData(form),
+          credentials: 'same-origin',
+        })
+        .then(r => r.json().then(data => ({ ok: r.ok, data })))
+        .then(({ ok, data }) => {
+          msg.style.display = 'block';
+          msg.style.color = ok && data.ok ? '#10B981' : '#EF4444';
+          msg.textContent = data.message || (ok ? 'Subscribed!' : 'Could not subscribe. Try again.');
+          if (ok && data.ok) input.value = '';
+        })
+        .catch(() => {
+          msg.style.display = 'block';
+          msg.style.color = '#EF4444';
+          msg.textContent = 'Network error. Please try again.';
+        })
+        .finally(() => {
+          btn.disabled = false;
+          btn.textContent = origLabel;
+        });
       });
     })();
   </script>

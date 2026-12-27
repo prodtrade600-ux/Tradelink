@@ -112,6 +112,11 @@ urlpatterns = [
         name='product_create',
     ),
     path(
+        'products/<slug:slug>/',
+        ProductDetailView.as_view(),
+        name='product_detail_slug',
+    ),
+    path(
         'products/<uuid:pk>/edit/',
         ProductUpdateView.as_view(),
         name='product_edit',

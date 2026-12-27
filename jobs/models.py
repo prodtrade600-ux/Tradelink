@@ -175,6 +175,10 @@ class TradeCategory(models.Model):
     def __str__(self):
         return self.name
 
+    def get_absolute_url(self):
+        from django.urls import reverse
+        return reverse('marketplace:trade_detail', kwargs={'slug': self.slug})
+
 
 # ──────────────────────────────────────────────────────────────────────────────
 #  2.  SKILL
@@ -326,6 +330,10 @@ class WorkerProfile(models.Model):
         default=False,
         help_text='Featured workers appear at the top of recommendation lists.',
     )
+    featured_until   = models.DateTimeField(
+        null=True, blank=True,
+        help_text='Expiry timestamp for active self-serve featured boost.',
+    )
     profile_completion = models.PositiveSmallIntegerField(
         default=0,
         validators=[MaxValueValidator(100)],
@@ -364,6 +372,7 @@ class WorkerProfile(models.Model):
     )
 
     # ── Metadata ────────────────────────────────────────────────────────────
+    slug             = models.SlugField(max_length=160, unique=True, blank=True, null=True)
     created          = models.DateTimeField(auto_now_add=True)
     updated          = models.DateTimeField(auto_now=True)
 
@@ -376,6 +385,25 @@ class WorkerProfile(models.Model):
 
     def __str__(self):
         return f'Worker: {self.user.username} ({self.trade_category})'
+
+    def save(self, *args, **kwargs):
+        if not self.slug and self.user_id:
+            from core.utils import generate_unique_slug
+            self.slug = generate_unique_slug(
+                self,
+                self.user.get_full_name() or self.user.username,
+                max_length=160,
+                include_short_id=False,
+            )
+            if kwargs.get('update_fields') is not None:
+                kwargs['update_fields'] = list(set(kwargs['update_fields']) | {'slug'})
+        super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        from django.urls import reverse
+        if self.slug:
+            return reverse('marketplace:worker_profile_slug', kwargs={'slug': self.slug})
+        return reverse('marketplace:worker_profile_public', kwargs={'pk': self.pk})
 
     # ── Helpers ─────────────────────────────────────────────────────────────
 
@@ -588,6 +616,7 @@ class EmployerProfile(models.Model):
         help_text='Automatically set when dispute loss rate exceeds 40% with ≥3 disputes.',
     )
 
+    slug         = models.SlugField(max_length=220, unique=True, blank=True, null=True)
     created      = models.DateTimeField(auto_now_add=True)
     updated      = models.DateTimeField(auto_now=True)
 
@@ -596,6 +625,25 @@ class EmployerProfile(models.Model):
 
     def __str__(self):
         return self.company_name or self.user.username
+
+    def save(self, *args, **kwargs):
+        if not self.slug and self.user_id:
+            from core.utils import generate_unique_slug
+            self.slug = generate_unique_slug(
+                self,
+                self.company_name or self.user.username,
+                max_length=220,
+                include_short_id=True,
+            )
+            if kwargs.get('update_fields') is not None:
+                kwargs['update_fields'] = list(set(kwargs['update_fields']) | {'slug'})
+        super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        from django.urls import reverse
+        if self.slug:
+            return reverse('marketplace:employer_profile_slug', kwargs={'slug': self.slug})
+        return reverse('marketplace:employer_profile_public', kwargs={'pk': self.pk})
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -648,9 +696,15 @@ class Job(models.Model):
 
     # ── Content ─────────────────────────────────────────────────────────────
     title            = models.CharField(max_length=256)
+    slug             = models.SlugField(max_length=280, unique=True, blank=True, null=True)
     description      = models.TextField(
         help_text="Full job description. This is the primary text encoded by CLIP "
                   "for matching workers to this job.",
+    )
+    image            = models.ImageField(
+        upload_to='jobs/images/%Y/%m/',
+        blank=True, null=True,
+        help_text='Optional photo or site reference image for this job posting.',
     )
 
     # ── Type / Pay ──────────────────────────────────────────────────────────
@@ -677,6 +731,14 @@ class Job(models.Model):
     # ── Status & Lifecycle ──────────────────────────────────────────────────
     status           = models.CharField(
         max_length=20, choices=Status.choices, default=Status.DRAFT,
+    )
+    is_featured      = models.BooleanField(
+        default=False,
+        help_text='Promoted jobs appear at the top of listings.',
+    )
+    featured_until   = models.DateTimeField(
+        null=True, blank=True,
+        help_text='Expiry timestamp for active self-serve featured boost.',
     )
     deadline         = models.DateField(null=True, blank=True)
     slots            = models.PositiveSmallIntegerField(
@@ -715,6 +777,20 @@ class Job(models.Model):
 
     def __str__(self):
         return f'{self.title} — {self.employer}'
+
+    def save(self, *args, **kwargs):
+        if not self.slug and self.title:
+            from core.utils import generate_unique_slug
+            self.slug = generate_unique_slug(self, self.title, max_length=280, include_short_id=True)
+            if kwargs.get('update_fields') is not None:
+                kwargs['update_fields'] = list(set(kwargs['update_fields']) | {'slug'})
+        super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        from django.urls import reverse
+        if self.slug:
+            return reverse('marketplace:job_detail_slug', kwargs={'slug': self.slug})
+        return reverse('marketplace:job_detail', kwargs={'pk': self.pk})
 
     # ── Helper ──────────────────────────────────────────────────────────────
 

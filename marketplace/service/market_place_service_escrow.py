@@ -62,7 +62,7 @@ def initialize_order_payment(order_id: str, buyer_email: str) -> dict:
     except Order.DoesNotExist:
         return {'error': f'Order {order_id} not found.'}
 
-    amount_ngn = float(order.agreed_price)  # Flutterwave uses Naira directly
+    amount_ngn = float(order.total_payable_amount)  # Includes optional delivery & inspection add-ons
     tx_ref = f'mktplace_{str(order.pk).replace("-", "")}'
 
     payload = {
@@ -190,8 +190,10 @@ def verify_order_payment(reference: str, transaction_id: str = None) -> bool:
     order.status  = Order.Status.PAID
     order.paid_at = timezone.now()
     order.compute_financials()
-    order.save(update_fields=['status', 'paid_at', 'platform_fee_amount',
-                              'seller_payout_amount'])
+    order.save(update_fields=[
+        'status', 'paid_at', 'platform_fee_pct',
+        'platform_fee_amount', 'seller_payout_amount',
+    ])
 
     # Mark product as reserved
     from marketplace.models import Product

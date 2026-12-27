@@ -41,9 +41,10 @@ def send_email(
     html_content: str,
     text_content: str | None = None,
     from_email: str | None = None,
+    headers: dict[str, str] | None = None,
 ) -> bool:
     """
-    Send a transactional email.
+    Send a transactional or engagement email.
 
     Parameters
     ----------
@@ -52,6 +53,7 @@ def send_email(
     html_content : HTML body of the email.
     text_content : Plain-text fallback. Auto-stripped from HTML when omitted.
     from_email   : Sender address. Defaults to settings.DEFAULT_FROM_EMAIL.
+    headers      : Optional RFC headers (e.g. List-Unsubscribe).
 
     Returns
     -------
@@ -64,11 +66,38 @@ def send_email(
     plain  = text_content or strip_tags(html_content)
 
     if settings.DEBUG:
-        return _send_via_gmail(subject=subject, to=to, sender=sender,
-                               html_content=html_content, text_content=plain)
+        ok = _send_via_gmail(
+            subject=subject,
+            to=to,
+            sender=sender,
+            html_content=html_content,
+            text_content=plain,
+            headers=headers,
+        )
+        if ok:
+            return True
+        # Fallback to Resend HTTP API in local dev if Gmail SMTP fails/closes
+        # and RESEND_API_KEY is configured.
+        if getattr(settings, 'RESEND_API_KEY', ''):
+            import os
+            resend_sender = os.environ.get('EMAIL_FROM') or sender
+            logger.warning(
+                "Gmail SMTP failed in DEBUG mode; falling back to Resend API (from=%s).",
+                resend_sender,
+            )
+            return _send_via_resend(
+                subject=subject,
+                to=to,
+                sender=resend_sender,
+                html_content=html_content,
+                text_content=plain,
+                headers=headers,
+            )
+        return False
     else:
         return _send_via_resend(subject=subject, to=to, sender=sender,
-                                html_content=html_content, text_content=plain)
+                                html_content=html_content, text_content=plain,
+                                headers=headers)
 
 
 # ── Private helpers ────────────────────────────────────────────────────────────
@@ -80,6 +109,7 @@ def _send_via_gmail(
     sender: str,
     html_content: str,
     text_content: str,
+    headers: dict[str, str] | None = None,
 ) -> bool:
     """Development path: Django SMTP backend → Gmail."""
     from django.core.mail import EmailMultiAlternatives
@@ -90,6 +120,7 @@ def _send_via_gmail(
             body=text_content,
             from_email=sender,
             to=to,
+            headers=headers or None,
         )
         msg.attach_alternative(html_content, "text/html")
         msg.send(fail_silently=False)
@@ -109,6 +140,7 @@ def _send_via_resend(
     sender: str,
     html_content: str,
     text_content: str,
+    headers: dict[str, str] | None = None,
 ) -> bool:
     """Production path: Resend HTTP API (port 443 — bypasses all SMTP blocks)."""
     import resend
@@ -132,6 +164,8 @@ def _send_via_resend(
             "html":    html_content,
             "text":    text_content,
         }
+        if headers:
+            params["headers"] = headers
         response = resend.Emails.send(params)
         email_id = response.get("id") if isinstance(response, dict) else getattr(response, "id", None)
         logger.info(

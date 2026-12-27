@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Employer Plans & Pricing — TradeLink NG{% endblock %}
+
+{% block extra_head %}
+<style>
+.pr-page { padding: calc(var(--nav-h) + 48px) clamp(16px, 4vw, 48px) 80px; max-width: 1120px; margin: 0 auto; }
+.pr-head { text-align: center; margin-bottom: 44px; }
+.pr-eyebrow { font-size: .75rem; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--amber); margin-bottom: 8px; }
+.pr-head h1 { font-family: 'Fraunces', serif; font-size: clamp(2rem, 4vw, 2.8rem); margin-bottom: 10px; }
+.pr-head p { color: var(--text-2); max-width: 620px; margin: 0 auto; line-height: 1.65; }
+.pr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 22px; margin-bottom: 40px; }
+.pr-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--r-xl); padding: 28px; display: flex; flex-direction: column; gap: 18px; }
+.pr-card--active { border-color: var(--amber); box-shadow: 0 0 0 2px rgba(217,119,6,.2); }
+.pr-price { font-family: 'Fraunces', serif; font-size: 2.2rem; font-weight: 800; color: var(--text-1); }
+.pr-price small { font-family: 'Outfit', sans-serif; font-size: .9rem; color: var(--text-3); font-weight: 500; }
+.pr-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; color: var(--text-2); font-size: .92rem; }
+.pr-list i { color: #10B981; margin-right: 8px; }
+.pr-list i.fa-times { color: var(--text-3); }
+.pr-btn { width: 100%; border: none; border-radius: var(--r-pill); padding: 12px 18px; font-weight: 700; cursor: pointer; background: linear-gradient(135deg, var(--amber), var(--orange)); color: #090B10; font-size: .92rem; }
+.pr-btn--outline { background: transparent; border: 1px solid var(--border-subtle); color: var(--text-1); }
+.pr-usage { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--r-xl); padding: 22px 26px; margin-bottom: 32px; display: flex; flex-wrap: wrap; gap: 24px; justify-content: space-between; align-items: center; }
+.pr-metric strong { display: block; font-size: 1.25rem; color: var(--text-1); }
+.pr-metric span { font-size: .8rem; color: var(--text-3); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="pr-page">
+  <div class="pr-head">
+    <div class="pr-eyebrow"><i class="fas fa-briefcase"></i> Employer Hiring Plans</div>
+    <h1>Hire Verified Nigerian Talent Faster</h1>
+    <p>Search verified artisans and digital pros with AI matching, unlock direct outreach, and download CV PDFs — billed monthly in Naira via Flutterwave.</p>
+  </div>
+
+  {% if current_sub %}
+  <div class="pr-usage">
+    <div class="pr-metric">
+      <span>Active Plan</span>
+      <strong>{{ current_sub.plan.name }}</strong>
+      {% if current_sub.expires_at %}<span>Renews / expires {{ current_sub.expires_at|date:"d M Y" }}</span>{% else %}<span>No expiry</span>{% endif %}
+    </div>
+    <div class="pr-metric">
+      <span>AI Talent Searches</span>
+      <strong>{{ current_sub.searches_used }} / {% if current_sub.plan.talent_searches_per_month == 0 %}∞{% else %}{{ current_sub.plan.talent_searches_per_month }}{% endif %}</strong>
+    </div>
+    <div class="pr-metric">
+      <span>Direct Outreach</span>
+      <strong>{{ current_sub.outreach_used }} / {% if current_sub.plan.direct_outreach_per_month == 0 %}∞{% else %}{{ current_sub.plan.direct_outreach_per_month }}{% endif %}</strong>
+    </div>
+    <div class="pr-metric">
+      <span>Job Posts</span>
+      <strong>{{ current_sub.posts_used }} / {% if current_sub.plan.job_posts_per_month == 0 %}∞{% else %}{{ current_sub.plan.job_posts_per_month }}{% endif %}</strong>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="pr-grid">
+    {% for plan in plans %}
+    <div class="pr-card {% if current_sub and current_sub.plan_id == plan.pk %}pr-card--active{% endif %}">
+      <div>
+        <h2 style="font-size:1.25rem;margin-bottom:6px;">{{ plan.name }}</h2>
+        <div class="pr-price">
+          {% if plan.price_monthly_ngn == 0 %}Free{% else %}₦{{ plan.price_monthly_ngn|floatformat:0|intcomma }}<small>/month</small>{% endif %}
+        </div>
+      </div>
+      <ul class="pr-list">
+        <li><i class="fas fa-check"></i> {% if plan.talent_searches_per_month == 0 %}Unlimited{% else %}{{ plan.talent_searches_per_month }}{% endif %} AI talent searches / mo</li>
+        <li><i class="fas fa-check"></i> {% if plan.direct_outreach_per_month == 0 %}Unlimited{% else %}{{ plan.direct_outreach_per_month }}{% endif %} direct outreaches / mo</li>
+        <li><i class="fas fa-check"></i> {% if plan.job_posts_per_month == 0 %}Unlimited{% else %}{{ plan.job_posts_per_month }}{% endif %} job posts / mo</li>
+        <li>
+          {% if plan.can_download_cv %}
+            <i class="fas fa-check"></i> Worker CV PDF downloads
+          {% else %}
+            <i class="fas fa-times"></i> Worker CV PDF downloads
+          {% endif %}
+        </li>
+      </ul>
+      <div style="margin-top:auto;">
+        {% if current_sub and current_sub.plan_id == plan.pk %}
+          <button class="pr-btn pr-btn--outline" disabled>Current Plan</button>
+        {% elif user.is_authenticated and user.employer_profile %}
+          <form method="post" action="{% url 'hiring:subscribe_plan' plan.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="pr-btn">
+              {% if plan.price_monthly_ngn == 0 %}Switch to Free{% else %}Subscribe with Flutterwave{% endif %}
+            </button>
+          </form>
+        {% else %}
+          <a href="{% url 'signin' %}?next={% url 'hiring:pricing' %}" class="pr-btn" style="display:block;text-align:center;text-decoration:none;">Sign in as Employer</a>
+        {% endif %}
+      </div>
+    </div>
+    {% empty %}
+      <p style="color:var(--text-2);text-align:center;grid-column:1/-1;">No subscription plans configured yet. Run <code>python manage.py seed_monetization</code>.</p>
+    {% endfor %}
+  </div>
+
+  <div style="text-align:center;color:var(--text-2);">
+    Need us to vet & shortlist candidates for you?
+    <a href="{% url 'billing:service_order' 'managed_hiring' %}" style="color:var(--amber);font-weight:700;">Try Managed Hiring →</a>
+  </div>
+</div>
+{% endblock %}

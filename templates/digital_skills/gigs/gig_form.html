@@ -161,7 +161,7 @@
   {% endif %}
 
   <div class="gf-card">
-    <form method="post">
+    <form method="post" enctype="multipart/form-data">
       {% csrf_token %}
 
       {# Title #}
@@ -189,6 +189,19 @@
         {{ form.description }}
         <div class="gf-help">Be specific about what you need — the more detail, the better proposals you'll receive.</div>
         {% if form.description.errors %}<div class="gf-error">{{ form.description.errors.0 }}</div>{% endif %}
+      </div>
+
+      {# Optional Gig Image #}
+      <div class="gf-group">
+        <label class="gf-label">Reference Image <span style="font-weight:400;color:var(--text-3);font-size:0.8rem;">(Optional)</span></label>
+        {% if gig and gig.image %}
+          <div style="margin-bottom:8px;">
+            <img src="{{ gig.image.url }}" alt="{{ gig.title }}" width="140" height="90" style="width:140px;height:90px;object-fit:cover;border-radius:10px;border:1px solid var(--border-subtle);">
+          </div>
+        {% endif %}
+        {{ form.image }}
+        <div class="gf-help">Optional: add a mockup, brand sample, or reference image for this gig.</div>
+        {% if form.image.errors %}<div class="gf-error">{{ form.image.errors.0 }}</div>{% endif %}
       </div>
 
       {# Required Skills #}

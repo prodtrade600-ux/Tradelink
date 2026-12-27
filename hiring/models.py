@@ -407,7 +407,11 @@ class EmployerSubscription(models.Model):
     is_active       = models.BooleanField(default=True)
     paystack_ref    = models.CharField(
         max_length=100, blank=True,
-        help_text='Paystack subscription code for recurring billing.',
+        help_text='Legacy payment reference (kept for backward compatibility).',
+    )
+    flutterwave_ref = models.CharField(
+        max_length=120, blank=True,
+        help_text='Flutterwave transaction reference for the latest billing period.',
     )
 
     # ── Monthly usage counters ─────────────────────────────────────────────
@@ -424,3 +428,22 @@ class EmployerSubscription(models.Model):
 
     def __str__(self):
         return f'{self.employer} on {self.plan.name}'
+
+    def is_expired(self) -> bool:
+        from django.utils import timezone
+        return bool(self.expires_at and self.expires_at <= timezone.now())
+
+    def has_quota(self, field: str) -> bool:
+        """
+        Check monthly quota for 'search' | 'outreach' | 'post'.
+        0 on the SubscriptionPlan means unlimited.
+        """
+        limit_map = {
+            'search':   (self.plan.talent_searches_per_month, self.searches_used),
+            'outreach': (self.plan.direct_outreach_per_month, self.outreach_used),
+            'post':     (self.plan.job_posts_per_month, self.posts_used),
+        }
+        if field not in limit_map:
+            return True
+        limit, used = limit_map[field]
+        return limit == 0 or used < limit

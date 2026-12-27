@@ -272,13 +272,13 @@ class ProductListView(View):
         # ── Sort (only if not using semantic ranking) ────────────────────
         if not semantic_active:
             if sort == 'price_asc':
-                qs = qs.order_by('price')
+                qs = qs.order_by('-is_featured', 'price')
             elif sort == 'price_desc':
-                qs = qs.order_by('-price')
+                qs = qs.order_by('-is_featured', '-price')
             elif sort == 'popular':
-                qs = qs.order_by('-views_count')
+                qs = qs.order_by('-is_featured', '-views_count')
             else:
-                qs = qs.order_by('-created')
+                qs = qs.order_by('-is_featured', '-created')
 
         # ── Pagination ───────────────────────────────────────────────────
         page_obj = None
@@ -308,9 +308,14 @@ class ProductListView(View):
 
         # ── AI: Trending products (Engine 3) — top 8 by trending_score ──────
         from marketplace.service.recommendation_service import get_trending_products
+        from core.seo import abs_url, get_base_url
         trending_products = get_trending_products(
             category_id=(category.pk if category else None),
             limit=8,
+        )
+        is_search_filtered = bool(
+            q or condition or state or min_price or max_price
+            or request.GET.get('page') or (sort and sort != 'newest')
         )
 
         return render(request, self.template_name, {
@@ -330,6 +335,8 @@ class ProductListView(View):
             # AI recommendation context
             'personalised_products': personalised_products,
             'trending_products':     trending_products,
+            'canonical_url':        abs_url(request.path, get_base_url(request)),
+            'is_search_filtered':   is_search_filtered,
         })
 
 
@@ -347,12 +354,13 @@ class ProductDetailView(View):
 
     template_name = 'marketplace/product_detail.html'
 
-    def get(self, request, pk):
+    def get(self, request, pk=None, slug=None):
+        lookup = {'pk': pk} if pk is not None else {'slug': slug}
         product = get_object_or_404(
             Product.objects.select_related(
                 'seller__user', 'category', 'trade'
             ).prefetch_related('images', 'reviews__reviewer'),
-            pk=pk,
+            **lookup,
             status__in=[
                 Product.Status.ACTIVE,
                 Product.Status.RESERVED,
@@ -362,7 +370,7 @@ class ProductDetailView(View):
 
         # Atomic view count increment (only for ACTIVE listings)
         if product.status == Product.Status.ACTIVE:
-            Product.objects.filter(pk=pk).update(views_count=F('views_count') + 1)
+            Product.objects.filter(pk=product.pk).update(views_count=F('views_count') + 1)
 
         # Seller can see pending offers on their own listing
         pending_offers = []
@@ -453,7 +461,24 @@ class ProductDetailView(View):
         seller_user = product.seller.user if product.seller else None
         seller_online, seller_last_seen, seller_last_seen_display = get_user_presence(seller_user)
 
+        from core.seo import abs_url, breadcrumb_ld, get_base_url, product_ld
+        base_url = get_base_url(request)
+        canonical_url = abs_url(product.get_absolute_url(), base_url)
+        avg_val = round(avg_rating, 1) if avg_rating else None
+        crumbs = [('Home', '/'), ('Marketplace', '/marketplace/')]
+        if product.category:
+            crumbs.append((product.category.name, product.category.get_absolute_url()))
+        crumbs.append((product.title, product.get_absolute_url()))
+
         return render(request, self.template_name, {
+            'canonical_url':            canonical_url,
+            'structured_data':          [
+                product_ld(
+                    product, canonical_url, base_url,
+                    avg_rating=avg_val, review_count=product.reviews.count(),
+                ),
+                breadcrumb_ld(crumbs, base_url),
+            ],
             'product':                  product,
             'is_seller':                is_seller,
             'seller_online':            seller_online,
@@ -1273,13 +1298,33 @@ class BuyNowView(LoginRequiredMixin, View):
             messages.warning(request, 'You already have an active order for this item.')
             return redirect('mktplace:order_list')
 
-        order = Order.objects.create(
-            product      = product,
-            buyer        = request.user,
-            seller       = product.seller,
-            agreed_price = product.price,
-            status       = Order.Status.PENDING,
+        from decimal import Decimal
+        from marketplace.fees import get_default_delivery_fee_ngn, get_inspection_fee_ngn
+
+        fulfillment = request.POST.get('fulfillment_method', Order.FulfillmentMethod.PICKUP).strip()
+        if fulfillment not in (Order.FulfillmentMethod.PICKUP, Order.FulfillmentMethod.DELIVERY):
+            fulfillment = Order.FulfillmentMethod.PICKUP
+        delivery_fee = (
+            get_default_delivery_fee_ngn()
+            if fulfillment == Order.FulfillmentMethod.DELIVERY and not product.pickup_only
+            else Decimal('0.00')
         )
+        inspection_requested = request.POST.get('inspection_requested') in ('1', 'true', 'on', 'yes')
+        inspection_fee = get_inspection_fee_ngn() if inspection_requested else Decimal('0.00')
+
+        order = Order.objects.create(
+            product              = product,
+            buyer                = request.user,
+            seller               = product.seller,
+            agreed_price         = product.price,
+            fulfillment_method   = fulfillment,
+            delivery_fee_ngn     = delivery_fee,
+            inspection_requested = inspection_requested,
+            inspection_fee_ngn   = inspection_fee,
+            status               = Order.Status.PENDING,
+        )
+        order.compute_financials()
+        order.save(update_fields=['platform_fee_pct', 'platform_fee_amount', 'seller_payout_amount'])
 
         # Initialize Flutterwave payment
         from marketplace.service.market_place_service_escrow import initialize_order_payment

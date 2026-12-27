@@ -107,7 +107,22 @@ class FlutterwaveWebhookView(View):
             return
 
         # Route to the appropriate handler based on tx_ref prefix
-        if tx_ref.startswith('mktplace_'):
+        from billing.services import BILLING_PREFIXES, fulfill_billing_payment
+
+        if tx_ref.startswith(BILLING_PREFIXES):
+            ok, _, _ = fulfill_billing_payment(tx_ref, transaction_id=transaction_id)
+            logger.info(
+                "_handle_charge_completed: fulfill_billing_payment(tx_ref=%s) → %s",
+                tx_ref, ok,
+            )
+        elif tx_ref.startswith('tl_dms_'):
+            from digital_skills.service.escrow_service import verify_digital_milestone_payment
+            result = verify_digital_milestone_payment(tx_ref, transaction_id=transaction_id)
+            logger.info(
+                "_handle_charge_completed: verify_digital_milestone_payment(tx_ref=%s) → %s",
+                tx_ref, result,
+            )
+        elif tx_ref.startswith('mktplace_'):
             from marketplace.service.market_place_service_escrow import verify_order_payment
             result = verify_order_payment(tx_ref, transaction_id=transaction_id)
             logger.info(

@@ -1,0 +1,69 @@
+{% extends "emails/_base_email.html" %}
+
+{% block email_title %}{{ headline }} — TradeLink NG{% endblock %}
+
+{% block email_banner %}
+<tr>
+  <td style="background-color:#1e3a5f;padding:0 36px 28px;text-align:center;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:linear-gradient(135deg,#1e4d8c 0%,#1e3a5f 100%);border-radius:10px;">
+      <tr>
+        <td style="padding:24px 28px;text-align:center;">
+          <p style="margin:0 0 8px;font-size:12px;font-weight:700;color:#6ee7b7;text-transform:uppercase;letter-spacing:0.8px;">
+            70%+ Verified AI Match
+          </p>
+          <h1 style="margin:0;font-size:21px;font-weight:700;color:#ffffff;line-height:1.35;">
+            {{ headline }}
+          </h1>
+        </td>
+      </tr>
+    </table>
+  </td>
+</tr>
+{% endblock %}
+
+{% block email_body %}
+<p style="margin:0 0 14px;">Hi {{ user_name }},</p>
+<p style="margin:0 0 22px;">
+  All matching digital gigs scoring <strong>70% or higher</strong> against your skills are now synced to your <strong>Dashboard AI Job Matches</strong>.
+</p>
+
+{% for g in gigs %}
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:14px;">
+  <tr>
+    <td width="5" style="background-color:#4f46e5;">&nbsp;</td>
+    <td style="padding:16px 18px;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+        <tr>
+          <td style="vertical-align:top;">
+            <a href="{{ g.gig_url }}" style="font-size:16px;font-weight:700;color:#1e3a5f;text-decoration:none;">
+              {{ g.title }}
+            </a>
+            <p style="margin:4px 0 6px;font-size:13px;color:#64748b;">
+              {{ g.employer_name }} &middot; {{ g.work_type_display }}{% if g.state_display %} &middot; {{ g.state_display }}{% endif %}
+            </p>
+            {% if g.budget_display %}
+              <p style="margin:0;font-size:14px;font-weight:700;color:#059669;">{{ g.budget_display }}</p>
+            {% endif %}
+          </td>
+          <td width="90" style="vertical-align:top;text-align:right;padding-left:10px;">
+            <span style="display:inline-block;background-color:#ecfdf5;color:#065f46;border:1px solid #10b981;font-weight:700;font-size:12px;padding:4px 10px;border-radius:999px;white-space:nowrap;">
+              {{ g.score_pct }}% Match
+            </span>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+{% endfor %}
+
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:20px auto 8px;">
+  <tr>
+    <td style="background-color:#4f46e5;border-radius:8px;">
+      <a href="{{ dashboard_url }}" style="display:inline-block;padding:13px 26px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;">
+        Open Dashboard AI Job Matches &rarr;
+      </a>
+    </td>
+  </tr>
+</table>
+{% endblock %}

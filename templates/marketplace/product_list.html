@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Marketplace — Buy & Sell Trade Tools | TradeLink NG{% endblock %}
+{% block meta_description %}Buy and sell verified trade tools, electrical equipment, plumbing supplies, solar gear, and construction hardware across Nigeria on TradeLink NG.{% endblock %}
+{% block meta_robots %}{% if is_search_filtered or request.GET.q or request.GET.page %}noindex,follow{% else %}index,follow{% endif %}{% endblock %}
 {% block nav_marketplace %}active{% endblock %}
 
 {% block extra_head %}
@@ -140,7 +142,7 @@
   .filter-apply-btn {
     width: 100%;
     background: linear-gradient(135deg, var(--amber), var(--orange));
-    color: #0C0A08; font-weight: 700;
+    color: #090B10; font-weight: 700;
     border: none; padding: 11px; border-radius: var(--r-md);
     font-family: 'Outfit', sans-serif; font-size: 0.9rem;
     cursor: pointer; transition: var(--t);
@@ -295,7 +297,7 @@
   .page-btn:hover { border-color: var(--border-strong); color: var(--text-1); background: var(--surface-1); }
   .page-btn.current {
     background: linear-gradient(135deg, var(--amber), var(--orange));
-    border-color: transparent; color: #0C0A08; font-weight: 700;
+    border-color: transparent; color: #090B10; font-weight: 700;
   }
   .page-btn.disabled { opacity: 0.3; pointer-events: none; }
 

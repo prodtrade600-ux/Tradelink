@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Revenue Dashboard — TradeLink NG Admin{% endblock %}
+
+{% block extra_head %}
+<style>
+.rv-page { padding: calc(var(--nav-h) + 44px) clamp(16px, 4vw, 48px) 80px; max-width: 1180px; margin: 0 auto; }
+.rv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 28px; }
+.rv-stat { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--r-xl); padding: 20px; }
+.rv-stat span { display: block; font-size: .78rem; color: var(--text-3); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 6px; }
+.rv-stat strong { font-family: 'Fraunces', serif; font-size: 1.6rem; color: var(--text-1); }
+.rv-stat small { display: block; color: var(--text-2); margin-top: 4px; font-size: .82rem; }
+.rv-table { width: 100%; border-collapse: collapse; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--r-xl); overflow: hidden; }
+.rv-table th, .rv-table td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--border-subtle); font-size: .86rem; }
+.rv-table th { font-size: .74rem; text-transform: uppercase; color: var(--text-3); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="rv-page">
+  <h1 style="font-family:'Fraunces',serif;font-size:2.2rem;margin-bottom:6px;">Revenue Dashboard</h1>
+  <p style="color:var(--text-2);margin-bottom:24px;">Live breakdown across escrow fees, subscriptions, boosts, KYC credits, and service orders.</p>
+
+  <div class="rv-grid">
+    <div class="rv-stat"><span>Total Revenue</span><strong>₦{{ grand_total|floatformat:2|intcomma }}</strong><small>Direct billing + escrow fees</small></div>
+    <div class="rv-stat"><span>Escrow Fees Earned</span><strong>₦{{ escrow_fee_total|floatformat:2|intcomma }}</strong><small>Jobs + Digital + Marketplace</small></div>
+    <div class="rv-stat"><span>Direct Billing Revenue</span><strong>₦{{ direct_billing_total|floatformat:2|intcomma }}</strong><small>Subs, Boosts, KYC, Services</small></div>
+    <div class="rv-stat"><span>Active Paid Subscribers</span><strong>{{ active_paid_subs }}</strong><small>{{ active_boosts }} active boosts</small></div>
+  </div>
+
+  <div class="rv-grid">
+    <div class="rv-stat"><span>Trade Job Escrow</span><strong>₦{{ job_fees|floatformat:2|intcomma }}</strong><small>GMV: ₦{{ job_gmv|floatformat:0|intcomma }} ({{ job_count }} released)</small></div>
+    <div class="rv-stat"><span>Digital Gig Escrow</span><strong>₦{{ dig_fees|floatformat:2|intcomma }}</strong><small>GMV: ₦{{ dig_gmv|floatformat:0|intcomma }} ({{ dig_count }} released)</small></div>
+    <div class="rv-stat"><span>Marketplace Escrow</span><strong>₦{{ mkt_fees|floatformat:2|intcomma }}</strong><small>GMV: ₦{{ mkt_gmv|floatformat:0|intcomma }} ({{ mkt_count }} completed)</small></div>
+  </div>
+
+  <h2 style="font-size:1.15rem;margin:24px 0 10px;">Revenue by Direct Stream</h2>
+  <table class="rv-table">
+    <thead><tr><th>Stream</th><th>Paid Transactions</th><th>Total (NGN)</th></tr></thead>
+    <tbody>
+      <tr><td>Employer Subscriptions</td><td>{{ by_purpose.subscription.count|default:0 }}</td><td>₦{{ by_purpose.subscription.total|default:0|floatformat:2|intcomma }}</td></tr>
+      <tr><td>Featured Boosts</td><td>{{ by_purpose.boost.count|default:0 }}</td><td>₦{{ by_purpose.boost.total|default:0|floatformat:2|intcomma }}</td></tr>
+      <tr><td>KYC Verification Fees</td><td>{{ by_purpose.kyc_fee.count|default:0 }}</td><td>₦{{ by_purpose.kyc_fee.total|default:0|floatformat:2|intcomma }}</td></tr>
+      <tr><td>Value-Add Service Orders</td><td>{{ by_purpose.service_order.count|default:0 }}</td><td>₦{{ by_purpose.service_order.total|default:0|floatformat:2|intcomma }}</td></tr>
+    </tbody>
+  </table>
+
+  <h2 style="font-size:1.15rem;margin:26px 0 10px;">Recent Transactions</h2>
+  <table class="rv-table">
+    <thead><tr><th>Ref</th><th>User</th><th>Purpose</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
+    <tbody>
+      {% for tx in recent_payments %}
+      <tr>
+        <td><code>{{ tx.tx_ref }}</code></td>
+        <td>{{ tx.user.username }}</td>
+        <td>{{ tx.get_purpose_display }}</td>
+        <td>₦{{ tx.amount_ngn|floatformat:2|intcomma }}</td>
+        <td>{{ tx.get_status_display }}</td>
+        <td>{{ tx.created_at|date:"d M Y, H:i" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" style="color:var(--text-3);">No billing transactions recorded yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

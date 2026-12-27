@@ -323,7 +323,41 @@ class FlutterwaveCallbackView(View):
             return redirect('marketplace:contract_list')
 
         # Route to the correct service based on the tx_ref prefix
-        if tx_ref.startswith('mktplace_'):
+        from billing.services import BILLING_PREFIXES, fulfill_billing_payment
+
+        if tx_ref.startswith(BILLING_PREFIXES):
+            ok, payment, redirect_url = fulfill_billing_payment(tx_ref, transaction_id=transaction_id)
+            if ok:
+                messages.success(request, 'Payment verified and activated successfully!')
+            else:
+                messages.error(
+                    request,
+                    'Payment verification failed. Please contact support if funds were deducted.',
+                )
+            return redirect(redirect_url)
+
+        elif tx_ref.startswith('tl_dms_'):
+            from digital_skills.models import DigitalMilestone
+            from digital_skills.service.escrow_service import verify_digital_milestone_payment
+
+            success = verify_digital_milestone_payment(tx_ref, transaction_id=transaction_id)
+            if success:
+                ms = DigitalMilestone.objects.select_related('contract').filter(
+                    flutterwave_payment_ref=tx_ref,
+                ).first()
+                if ms:
+                    messages.success(request, f'Payment verified! Digital milestone "{ms.title}" is now funded in escrow.')
+                    return redirect('digital:contract_detail', pk=ms.contract.pk)
+                messages.success(request, 'Digital milestone payment verified.')
+                return redirect('digital:contract_list')
+
+            messages.error(
+                request,
+                'Payment verification failed. Please contact support if funds were deducted.',
+            )
+            return redirect('digital:contract_list')
+
+        elif tx_ref.startswith('mktplace_'):
             from marketplace.service.market_place_service_escrow import verify_order_payment
             from marketplace.models import Order
 

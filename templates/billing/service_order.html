@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}{{ meta.heading }} — TradeLink NG{% endblock %}
+
+{% block extra_head %}
+<style>
+.so-page { padding: calc(var(--nav-h) + 44px) clamp(16px, 4vw, 48px) 80px; max-width: 680px; margin: 0 auto; }
+.so-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--r-xl); padding: 30px; }
+.so-field { margin-bottom: 16px; }
+.so-field label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 6px; color: var(--text-1); }
+.so-field input, .so-field textarea { width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--border-subtle); background: var(--bg-page, transparent); color: var(--text-1); font-family: inherit; }
+.so-btn { width: 100%; border: none; border-radius: var(--r-pill); padding: 12px 18px; font-weight: 700; cursor: pointer; background: linear-gradient(135deg, var(--amber), var(--orange)); color: #090B10; font-size: .95rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="so-page">
+  <div class="so-card">
+    <h1 style="font-family:'Fraunces',serif;font-size:1.8rem;margin-bottom:8px;">{{ meta.heading }}</h1>
+    <p style="color:var(--text-2);line-height:1.6;margin-bottom:18px;">{{ meta.subtitle }}</p>
+    <div style="font-family:'Fraunces',serif;font-size:1.9rem;color:var(--amber);margin-bottom:22px;">₦{{ price_ngn|floatformat:0|intcomma }}</div>
+
+    <form method="post">
+      {% csrf_token %}
+      <div class="so-field">
+        <label for="id_title">Request Title</label>
+        <input id="id_title" type="text" name="title" required placeholder="{{ meta.title_placeholder }}">
+      </div>
+      <div class="so-field">
+        <label for="id_phone">WhatsApp / Phone Number</label>
+        <input id="id_phone" type="text" name="contact_phone" placeholder="+234 800 000 0000">
+      </div>
+      <div class="so-field">
+        <label for="id_details">Details / Brief</label>
+        <textarea id="id_details" name="details" rows="5" placeholder="{{ meta.details_placeholder }}"></textarea>
+      </div>
+      <button type="submit" class="so-btn">Pay ₦{{ price_ngn|floatformat:0|intcomma }} with Flutterwave</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
