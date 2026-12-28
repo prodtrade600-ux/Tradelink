@@ -32,7 +32,7 @@ Which fields trigger re-embedding?
 
 import logging
 from jobs.models import Job
-from django.db.models.signals import post_save, m2m_changed
+from django.db.models.signals import post_save, post_delete, m2m_changed
 from django.dispatch import receiver
 
 logger = logging.getLogger(__name__)
@@ -40,6 +40,11 @@ logger = logging.getLogger(__name__)
 # ── Fields whose change should trigger re-embedding ─────────────────────────
 _WORKER_EMBEDDING_FIELDS = frozenset({'bio', 'trade_category', 'trade_category_id'})
 _JOB_EMBEDDING_FIELDS    = frozenset({'title', 'description', 'trade_category', 'trade_category_id'})
+_JOB_NON_HOMEPAGE_FIELDS = frozenset({
+    'text_embedding', 'text_embedding_updated',
+    'clip_embedding', 'clip_embedding_updated',
+    'views_count', 'applications_count', 'updated',
+})
 
 
 def _fields_changed(update_fields, watched_fields: frozenset) -> bool:
@@ -156,6 +161,10 @@ def on_job_save(sender, instance, created, update_fields, **kwargs):
     """
     from jobs.tasks import compute_job_embedding_task
     from jobs.models import Job
+    from core.utils import invalidate_homepage_cache
+
+    if update_fields is None or not (frozenset(update_fields) <= _JOB_NON_HOMEPAGE_FIELDS):
+        invalidate_homepage_cache()
 
     # Only process active jobs
     if instance.status != Job.Status.ACTIVE:
@@ -178,6 +187,13 @@ def on_job_save(sender, instance, created, update_fields, **kwargs):
 # ──────────────────────────────────────────────────────────────────────────────
 #  JOB → required_skills  (M2M signal)
 # ──────────────────────────────────────────────────────────────────────────────
+
+@receiver(post_delete, sender='jobs.Job')
+def on_job_delete(sender, instance, **kwargs):
+    """Invalidate cached homepage listings when a job is deleted."""
+    from core.utils import invalidate_homepage_cache
+    invalidate_homepage_cache()
+
 
 @receiver(m2m_changed, sender=Job.required_skills.through)
 def on_job_required_skills_changed(sender, instance, action, **kwargs):

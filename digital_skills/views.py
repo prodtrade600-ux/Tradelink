@@ -235,8 +235,10 @@ class DigitalGigListView(View):
             semantic_digital_gig_search,
         )
 
+        today = timezone.now().date()
         base_qs = (
             DigitalGig.objects.filter(status=DigitalGig.Status.ACTIVE)
+            .filter(Q(deadline__isnull=True) | Q(deadline__gte=today))
             .select_related('employer', 'category')
             .prefetch_related('required_sub_skills')
         )

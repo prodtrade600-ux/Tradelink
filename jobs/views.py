@@ -341,13 +341,10 @@ class TradeCategoryListView(ListView):
                 worker_count=Count('workers', distinct=True),
 
                 job_count=Count(
-
                     'jobs',
-
-                    filter=Q(jobs__status=Job.Status.ACTIVE, jobs__deadline__gte=timezone.now().date()),
-
+                    filter=Q(jobs__status=Job.Status.ACTIVE)
+                    & (Q(jobs__deadline__isnull=True) | Q(jobs__deadline__gte=timezone.now().date())),
                     distinct=True,
-
                 ),
 
             )
@@ -403,14 +400,10 @@ class TradeCategoryDetailView(DetailView):
         jobs = (
 
             Job.objects.filter(
-
                 trade_category=self.object,
-
                 status__in=[Job.Status.ACTIVE, Job.Status.FILLED],
-
-                deadline__gte=timezone.now().date(),
-
             )
+            .filter(Q(deadline__isnull=True) | Q(deadline__gte=timezone.now().date()))
 
             .select_related('employer', 'trade_category')
 
@@ -685,12 +678,9 @@ class JobListView(View):
         base_qs = (
 
             Job.objects.filter(
-
                 status__in=[Job.Status.ACTIVE, Job.Status.FILLED],
-
-                deadline__gte=timezone.now().date()
-
             )
+            .filter(Q(deadline__isnull=True) | Q(deadline__gte=timezone.now().date()))
 
             .select_related('employer', 'trade_category')
 
@@ -931,13 +921,10 @@ class JobListView(View):
             .annotate(
 
                 job_count=Count(
-
                     'jobs',
-
-                    filter=Q(jobs__status=Job.Status.ACTIVE, jobs__deadline__gte=timezone.now().date()),
-
+                    filter=Q(jobs__status=Job.Status.ACTIVE)
+                    & (Q(jobs__deadline__isnull=True) | Q(jobs__deadline__gte=timezone.now().date())),
                     distinct=True,
-
                 )
 
             )
@@ -1001,17 +988,11 @@ class JobDetailView(View):
         lookup = {'pk': pk} if pk is not None else {'slug': slug}
 
         job = get_object_or_404(
-
             Job.objects.select_related('employer', 'trade_category')
-
-            .prefetch_related('required_skills', 'reviews'),
-
+            .prefetch_related('required_skills', 'reviews')
+            .filter(Q(deadline__isnull=True) | Q(deadline__gte=timezone.now().date())),
             **lookup,
-
             status__in=[Job.Status.ACTIVE, Job.Status.FILLED],
-
-            deadline__gte=timezone.now().date(),
-
         )
 
 
@@ -1297,14 +1278,10 @@ class EmployerProfilePublicView(View):
         active_jobs = (
 
             Job.objects.filter(
-
-                employer=employer, 
-
+                employer=employer,
                 status=Job.Status.ACTIVE,
-
-                deadline__gte=timezone.now().date()
-
             )
+            .filter(Q(deadline__isnull=True) | Q(deadline__gte=timezone.now().date()))
 
             .select_related('trade_category')
 
@@ -1941,15 +1918,9 @@ class JobApplyView(WorkerRequiredMixin, View):
         # Accept ACTIVE or FILLED so workers can still view the detail page.
 
         return get_object_or_404(
-
-            Job,
-
+            Job.objects.filter(Q(deadline__isnull=True) | Q(deadline__gte=timezone.now().date())),
             pk=pk,
-
             status__in=[Job.Status.ACTIVE, Job.Status.FILLED],
-
-            deadline__gte=timezone.now().date(),
-
         )
 
 

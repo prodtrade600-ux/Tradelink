@@ -577,3 +577,193 @@ class EmailEngagementSystemTests(TestCase):
         self.assertFalse(send_winback_email(self.digital_user, tier='14d'))
 
 
+class HomepageActiveJobsTests(TestCase):
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        from datetime import timedelta
+        from django.utils import timezone
+        from jobs.models import EmployerProfile, Job, TradeCategory
+        from digital_skills.models import DigitalGig, DigitalSkillCategory
+
+        self.today = timezone.now().date()
+        self.employer_user = User.objects.create_user(
+            username='hp_employer',
+            email='hp_employer@example.com',
+            password='StrongPassword123!',
+            account_type='employer',
+        )
+        self.employer, _ = EmployerProfile.objects.get_or_create(
+            user=self.employer_user,
+            defaults={'company_name': 'Lagos Build Co', 'state': 'lagos'},
+        )
+        self.trade = TradeCategory.objects.create(
+            name='Homepage Electrician',
+            slug='homepage-electrician',
+            is_active=True,
+        )
+        self.digital_cat = DigitalSkillCategory.objects.create(
+            name='Homepage Web Dev',
+            slug='homepage-web-dev',
+            is_active=True,
+        )
+
+        # Jobs that SHOULD appear on homepage
+        self.job_future = Job.objects.create(
+            employer=self.employer,
+            trade_category=self.trade,
+            title='Future Deadline Active Job',
+            description='Still open for applications.',
+            state='lagos',
+            status=Job.Status.ACTIVE,
+            deadline=self.today + timedelta(days=7),
+        )
+        self.job_today = Job.objects.create(
+            employer=self.employer,
+            trade_category=self.trade,
+            title='Today Deadline Active Job',
+            description='Closes end of day today.',
+            state='lagos',
+            status=Job.Status.ACTIVE,
+            deadline=self.today,
+        )
+        self.job_no_deadline = Job.objects.create(
+            employer=self.employer,
+            trade_category=self.trade,
+            title='Open Ended Active Job',
+            description='No closing date set.',
+            state='lagos',
+            status=Job.Status.ACTIVE,
+            deadline=None,
+        )
+
+        # Jobs that MUST NOT appear on homepage
+        self.job_expired_status_active = Job.objects.create(
+            employer=self.employer,
+            trade_category=self.trade,
+            title='Stale Expired Deadline Job',
+            description='Deadline passed yesterday but status still active.',
+            state='lagos',
+            status=Job.Status.ACTIVE,
+            deadline=self.today - timedelta(days=1),
+        )
+        for status_val in (
+            Job.Status.DRAFT,
+            Job.Status.PAUSED,
+            Job.Status.FILLED,
+            Job.Status.CLOSED,
+            Job.Status.EXPIRED,
+        ):
+            Job.objects.create(
+                employer=self.employer,
+                trade_category=self.trade,
+                title=f'Inactive {status_val} Job',
+                description='Should not be listed.',
+                state='lagos',
+                status=status_val,
+                deadline=self.today + timedelta(days=7),
+            )
+
+        # Digital gigs: active+future/today/null vs active+past vs inactive
+        self.gig_future = DigitalGig.objects.create(
+            employer=self.employer,
+            category=self.digital_cat,
+            title='Active Future Digital Gig',
+            description='Open remote gig.',
+            status=DigitalGig.Status.ACTIVE,
+            deadline=self.today + timedelta(days=5),
+        )
+        self.gig_no_deadline = DigitalGig.objects.create(
+            employer=self.employer,
+            category=self.digital_cat,
+            title='Open Ended Digital Gig',
+            description='No deadline remote gig.',
+            status=DigitalGig.Status.ACTIVE,
+            deadline=None,
+        )
+        self.gig_expired = DigitalGig.objects.create(
+            employer=self.employer,
+            category=self.digital_cat,
+            title='Expired Digital Gig',
+            description='Deadline already passed.',
+            status=DigitalGig.Status.ACTIVE,
+            deadline=self.today - timedelta(days=2),
+        )
+        DigitalGig.objects.create(
+            employer=self.employer,
+            category=self.digital_cat,
+            title='Closed Digital Gig',
+            description='Already closed.',
+            status=DigitalGig.Status.CLOSED,
+            deadline=self.today + timedelta(days=5),
+        )
+
+    def tearDown(self):
+        cache.clear()
+        super().tearDown()
+
+    def test_homepage_only_shows_active_unexpired_jobs_and_gigs(self):
+        resp = self.client.get('/')
+        self.assertEqual(resp.status_code, 200)
+
+        featured_titles = {j.title for j in resp.context['featured_jobs']}
+        self.assertEqual(
+            featured_titles,
+            {
+                self.job_future.title,
+                self.job_today.title,
+                self.job_no_deadline.title,
+            },
+        )
+        self.assertEqual(resp.context['total_jobs'], 3)
+
+        cat = next(c for c in resp.context['all_categories'] if c.slug == self.trade.slug)
+        self.assertEqual(cat.job_count, 3)
+
+        gig_titles = {g.title for g in resp.context['featured_digital_gigs']}
+        self.assertEqual(
+            gig_titles,
+            {self.gig_future.title, self.gig_no_deadline.title},
+        )
+        self.assertEqual(resp.context['total_digital_gigs'], 2)
+
+        dcat = next(c for c in resp.context['digital_categories'] if c.slug == self.digital_cat.slug)
+        self.assertEqual(dcat.gig_count, 2)
+
+        html = resp.content.decode('utf-8')
+        self.assertNotIn(self.job_expired_status_active.title, html)
+        self.assertNotIn(self.gig_expired.title, html)
+
+    def test_every_homepage_job_link_loads_without_404(self):
+        from django.urls import reverse
+
+        resp = self.client.get('/')
+        self.assertEqual(resp.status_code, 200)
+        for job in resp.context['featured_jobs']:
+            detail = self.client.get(reverse('marketplace:job_detail', kwargs={'pk': job.pk}))
+            self.assertEqual(detail.status_code, 200, f'Homepage job {job.title} returned {detail.status_code}')
+
+        expired_detail = self.client.get(
+            reverse('marketplace:job_detail', kwargs={'pk': self.job_expired_status_active.pk})
+        )
+        self.assertEqual(expired_detail.status_code, 404)
+
+    def test_homepage_cache_invalidates_on_job_expire_and_delete(self):
+        # Prime cache
+        r1 = self.client.get('/')
+        self.assertEqual(r1.context['total_jobs'], 3)
+
+        # Close one job -> cache must invalidate immediately
+        self.job_future.status = self.job_future.Status.CLOSED
+        self.job_future.save(update_fields=['status'])
+        r2 = self.client.get('/')
+        self.assertEqual(r2.context['total_jobs'], 2)
+        self.assertNotIn(self.job_future.title, {j.title for j in r2.context['featured_jobs']})
+
+        # Delete another active job -> cache must invalidate immediately
+        self.job_today.delete()
+        r3 = self.client.get('/')
+        self.assertEqual(r3.context['total_jobs'], 1)
+        self.assertEqual({j.title for j in r3.context['featured_jobs']}, {self.job_no_deadline.title})
+
+
