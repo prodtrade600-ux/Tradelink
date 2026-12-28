@@ -4,8 +4,27 @@ core/utils.py
 Shared utility helpers used across TradeLink NG apps.
 """
 
+import logging
 import uuid
+from django.core.cache import cache
+from django.utils import timezone
 from django.utils.text import slugify
+
+logger = logging.getLogger(__name__)
+
+
+def get_homepage_cache_key(day=None) -> str:
+    """Return the date-scoped cache key for homepage listings and counts."""
+    target_day = day or timezone.now().date()
+    return f'core:homepage_data:v3:{target_day.isoformat()}'
+
+
+def invalidate_homepage_cache(day=None) -> None:
+    """Best-effort invalidation of the cached homepage payload."""
+    try:
+        cache.delete(get_homepage_cache_key(day))
+    except Exception as exc:
+        logger.debug('Could not invalidate homepage cache: %s', exc)
 
 
 def generate_unique_slug(

@@ -4,9 +4,11 @@ from django.core.cache import cache
 from django.db.models import Count, Q
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
+from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
 from core.seo import faq_ld, get_base_url, organization_and_website_ld
+from core.utils import get_homepage_cache_key
 
 
 _HOME_FAQ_PAIRS = [
@@ -53,14 +55,23 @@ def homepage(request):
     from marketplace.models import Product
     from hiring.models import SubscriptionPlan
 
-    cached = cache.get('core:homepage_data:v2')
+    today = timezone.now().date()
+    cache_key = get_homepage_cache_key(today)
+    cached = cache.get(cache_key)
     if cached is None:
+        active_jobs_q = Q(status=Job.Status.ACTIVE) & (
+            Q(deadline__isnull=True) | Q(deadline__gte=today)
+        )
+        active_gigs_q = Q(status=DigitalGig.Status.ACTIVE) & (
+            Q(deadline__isnull=True) | Q(deadline__gte=today)
+        )
         all_categories = list(
             TradeCategory.objects.filter(is_active=True)
             .annotate(
                 job_count=Count(
                     'jobs',
-                    filter=Q(jobs__status=Job.Status.ACTIVE),
+                    filter=Q(jobs__status=Job.Status.ACTIVE)
+                    & (Q(jobs__deadline__isnull=True) | Q(jobs__deadline__gte=today)),
                     distinct=True,
                 ),
                 worker_count=Count('workers', distinct=True),
@@ -72,7 +83,8 @@ def homepage(request):
             .annotate(
                 gig_count=Count(
                     'gigs',
-                    filter=Q(gigs__status=DigitalGig.Status.ACTIVE),
+                    filter=Q(gigs__status=DigitalGig.Status.ACTIVE)
+                    & (Q(gigs__deadline__isnull=True) | Q(gigs__deadline__gte=today)),
                     distinct=True,
                 ),
                 worker_count=Count('primary_workers', distinct=True),
@@ -80,13 +92,13 @@ def homepage(request):
             .order_by('display_order', 'name')
         )
         featured_jobs = list(
-            Job.objects.filter(status=Job.Status.ACTIVE)
+            Job.objects.filter(active_jobs_q)
             .select_related('employer', 'trade_category')
             .prefetch_related('required_skills')
             .order_by('-is_featured', '-created')[:6]
         )
         featured_digital_gigs = list(
-            DigitalGig.objects.filter(status=DigitalGig.Status.ACTIVE)
+            DigitalGig.objects.filter(active_gigs_q)
             .select_related('employer', 'category')
             .prefetch_related('required_sub_skills')
             .order_by('-is_featured', '-created')[:6]
@@ -111,12 +123,12 @@ def homepage(request):
             'subscription_plans':    subscription_plans,
             'total_workers':         WorkerProfile.objects.count(),
             'total_digital_workers': DigitalWorkerProfile.objects.count(),
-            'total_jobs':            Job.objects.filter(status=Job.Status.ACTIVE).count(),
-            'total_digital_gigs':    DigitalGig.objects.filter(status=DigitalGig.Status.ACTIVE).count(),
+            'total_jobs':            Job.objects.filter(active_jobs_q).count(),
+            'total_digital_gigs':    DigitalGig.objects.filter(active_gigs_q).count(),
             'total_products':        Product.objects.filter(status=Product.Status.ACTIVE).count(),
             'total_employers':       EmployerProfile.objects.count(),
         }
-        cache.set('core:homepage_data:v2', cached, 180)
+        cache.set(cache_key, cached, 180)
 
     base_url = get_base_url(request)
     structured_data = organization_and_website_ld(base_url) + [faq_ld(_HOME_FAQ_PAIRS)]

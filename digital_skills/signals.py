@@ -132,6 +132,10 @@ def on_digital_worker_review_saved(sender, instance, **kwargs):
 @receiver(post_save, sender='digital_skills.DigitalGig')
 def on_digital_gig_save(sender, instance, created, update_fields, **kwargs):
     """Queue gig embedding + matching whenever an ACTIVE gig is created or edited."""
+    if update_fields is None or not (frozenset(update_fields) <= _GIG_SKIP_FIELDS):
+        from core.utils import invalidate_homepage_cache
+        invalidate_homepage_cache()
+
     if instance.status != DigitalGig.Status.ACTIVE:
         return
 
@@ -148,6 +152,13 @@ def on_digital_gig_save(sender, instance, created, update_fields, **kwargs):
             str(instance.pk),
             'compute_digital_gig_embedding_task',
         )
+
+
+@receiver(post_delete, sender='digital_skills.DigitalGig')
+def on_digital_gig_delete(sender, instance, **kwargs):
+    """Invalidate cached homepage listings when a digital gig is deleted."""
+    from core.utils import invalidate_homepage_cache
+    invalidate_homepage_cache()
 
 
 # ── 6. Re-embed when required_sub_skills M2M changes on an ACTIVE gig ────────
